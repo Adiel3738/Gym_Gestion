@@ -1,0 +1,8 @@
+target/
+datos-desarrollo/
+*.db
+*.db-wal
+*.db-shm
+.env
+*.key
+*.pem

@@ -1,0 +1,7 @@
+.root { -fx-font-family: "Segoe UI"; -fx-font-size: 14px; -fx-background-color: #f3f5f4; }
+.inicio { -fx-padding: 48; -fx-spacing: 8; }
+.titulo { -fx-font-size: 34px; -fx-font-weight: bold; -fx-text-fill: #17352b; }
+.subtitulo { -fx-font-size: 16px; -fx-text-fill: #4d625a; -fx-padding: 0 0 20 0; }
+.tarjeta { -fx-background-color: white; -fx-background-radius: 8; -fx-border-color: #d5ddd9; -fx-border-radius: 8; -fx-padding: 20; -fx-spacing: 6; }
+.estado { -fx-font-size: 16px; -fx-font-weight: bold; -fx-text-fill: #17352b; }
+.detalle { -fx-text-fill: #4d625a; }

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.layout.VBox?>
+<VBox xmlns:fx="http://javafx.com/fxml" fx:controller="mx.gestiongym.ui.InicioController" styleClass="inicio">
+    <Label text="Gestión Gym" styleClass="titulo"/>
+    <Label text="Administración de gimnasios" styleClass="subtitulo"/>
+    <VBox styleClass="tarjeta">
+        <Label fx:id="estado" text="Preparando la base de datos..." styleClass="estado"/>
+        <Label fx:id="detalle" wrapText="true" styleClass="detalle"/>
+    </VBox>
+</VBox>

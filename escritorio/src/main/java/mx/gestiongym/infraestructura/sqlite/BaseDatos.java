@@ -28,6 +28,8 @@ public final class BaseDatos {
         config.setJournalMode(SQLiteConfig.JournalMode.WAL);
         config.setSynchronous(SQLiteConfig.SynchronousMode.FULL);
         config.setBusyTimeout(5000);
+        // Cada transacción espera su turno de escritura al empezar, no a la mitad.
+        config.setTransactionMode(SQLiteConfig.TransactionMode.IMMEDIATE);
         origen = new SQLiteDataSource(config);
         origen.setUrl("jdbc:sqlite:" + archivo);
     }

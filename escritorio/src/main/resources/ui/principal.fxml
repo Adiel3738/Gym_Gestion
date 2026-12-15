@@ -15,9 +15,9 @@
                 </HBox>
                 <Button fx:id="irInicio" text="Inicio" maxWidth="Infinity" onAction="#mostrarInicio" styleClass="opcion"><graphic><Icono nombre="inicio"/></graphic></Button>
                 <Button fx:id="irSocios" text="Socios" maxWidth="Infinity" onAction="#mostrarSocios" styleClass="opcion"><graphic><Icono nombre="socios"/></graphic></Button>
-                <HBox styleClass="opcion-futura"><Icono nombre="membresias"/><Label minWidth="-Infinity" text="Membresías"/><Region HBox.hgrow="ALWAYS"/><Label minWidth="-Infinity" text="Pronto" styleClass="pronto"/></HBox>
-                <HBox styleClass="opcion-futura"><Icono nombre="visitas"/><Label minWidth="-Infinity" text="Visitas"/><Region HBox.hgrow="ALWAYS"/><Label minWidth="-Infinity" text="Pronto" styleClass="pronto"/></HBox>
-                <HBox styleClass="opcion-futura"><Icono nombre="pagos"/><Label minWidth="-Infinity" text="Pagos"/><Region HBox.hgrow="ALWAYS"/><Label minWidth="-Infinity" text="Pronto" styleClass="pronto"/></HBox>
+                <Button fx:id="irMembresias" text="Membresías" maxWidth="Infinity" onAction="#mostrarMembresias" styleClass="opcion"><graphic><Icono nombre="membresias"/></graphic></Button>
+                <Button fx:id="irVisitas" text="Visitas" maxWidth="Infinity" onAction="#mostrarVisitas" styleClass="opcion"><graphic><Icono nombre="visitas"/></graphic></Button>
+                <Button fx:id="irPagos" text="Pagos" maxWidth="Infinity" onAction="#mostrarPagos" styleClass="opcion"><graphic><Icono nombre="pagos"/></graphic></Button>
                 <Button fx:id="irReportes" text="Reportes" maxWidth="Infinity" onAction="#mostrarReportes" styleClass="opcion"><graphic><Icono nombre="reportes"/></graphic></Button>
                 <Region styleClass="separador"/>
                 <Button fx:id="irEmpleados" text="Empleados" maxWidth="Infinity" onAction="#mostrarEmpleados" styleClass="opcion"><graphic><Icono nombre="empleados"/></graphic></Button>

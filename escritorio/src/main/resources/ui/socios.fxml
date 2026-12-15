@@ -15,9 +15,10 @@
             <placeholder><Label fx:id="vacio" wrapText="true" styleClass="secundario"/></placeholder>
             <columns>
                 <TableColumn fx:id="colNumero" text="Núm." minWidth="60" maxWidth="80" sortable="false" reorderable="false"/>
-                <TableColumn fx:id="colNombre" text="Nombre" minWidth="200" prefWidth="320" sortable="false" reorderable="false"/>
-                <TableColumn fx:id="colTelefono" text="Teléfono" minWidth="130" prefWidth="160" sortable="false" reorderable="false"/>
-                <TableColumn fx:id="colAlta" text="Alta" minWidth="110" maxWidth="130" sortable="false" reorderable="false"/>
+                <TableColumn fx:id="colNombre" text="Nombre" minWidth="170" prefWidth="290" sortable="false" reorderable="false"/>
+                <TableColumn fx:id="colTelefono" text="Teléfono" minWidth="115" prefWidth="140" sortable="false" reorderable="false"/>
+                <TableColumn fx:id="colAlta" text="Alta" minWidth="100" maxWidth="120" sortable="false" reorderable="false"/>
+                <TableColumn fx:id="colVence" text="Vence" minWidth="100" maxWidth="120" sortable="false" reorderable="false"/>
                 <TableColumn fx:id="colEstado" text="Estado" minWidth="110" maxWidth="140" sortable="false" reorderable="false"/>
             </columns>
         </TableView>
@@ -25,6 +26,7 @@
             <Label fx:id="conteo" minWidth="-Infinity" styleClass="secundario"/>
             <Label fx:id="mensaje" wrapText="true"/>
             <Region HBox.hgrow="ALWAYS"/>
+            <Button fx:id="cobrar" text="Cobrar membresía" minWidth="-Infinity" onAction="#cobrarMembresia" styleClass="principal"/>
             <Button fx:id="editar" text="Editar" minWidth="-Infinity" onAction="#editarSocio"/>
             <Button fx:id="estado" minWidth="-Infinity" onAction="#cambiarEstado"/>
         </HBox>

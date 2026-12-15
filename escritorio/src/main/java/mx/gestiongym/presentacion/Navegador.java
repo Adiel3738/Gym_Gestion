@@ -2,9 +2,13 @@ package mx.gestiongym.presentacion;
 
 import java.util.Optional;
 import java.util.concurrent.Callable;
+import javafx.animation.Animation;
+import javafx.animation.KeyFrame;
+import javafx.animation.Timeline;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.scene.control.Label;
+import javafx.util.Duration;
 import mx.gestiongym.aplicacion.Autenticado;
 import mx.gestiongym.aplicacion.Servicios;
 import mx.gestiongym.dominio.Negocio;
@@ -16,6 +20,7 @@ public class Navegador {
     }
 
     private final Scene escena;
+    private Timeline vigilancia;
 
     public Navegador() {
         escena = new Scene(aviso("Preparando la base de datos..."), 1240, 780);
@@ -40,6 +45,9 @@ public class Navegador {
 
     private void pedirAcceso(Servicios servicios, Negocio negocio, String motivo) {
         Tareas.siPierdeAcceso(null);
+        if (vigilancia != null) {
+            vigilancia.stop();
+        }
         escena.getAccelerators().clear();
         var acceso = servicios.accesoDe().apply(negocio);
         var pantallas = new PantallasAcceso(acceso, this::mostrar, u -> mostrarPrincipal(servicios, negocio, u));
@@ -55,10 +63,18 @@ public class Navegador {
     private void mostrarPrincipal(Servicios servicios, Negocio negocio, Autenticado quien) {
         // Al salir se descarta la pantalla completa, con todo lo que tenía cargado.
         Tareas.siPierdeAcceso(motivo -> pedirAcceso(servicios, negocio, motivo));
-        var principal = new PrincipalController(negocio, servicios.sesionDe().apply(negocio, quien),
+        var sesion = servicios.sesionDe().apply(negocio, quien);
+        var principal = new PrincipalController(negocio, sesion,
                 () -> pedirAcceso(servicios, negocio, null));
         mostrar(Vistas.cargar("principal", principal));
         principal.conectar(escena);
+        // Lo ya cargado sigue a la vista aunque nadie pulse nada, así que el acceso se revisa solo.
+        vigilancia = new Timeline(new KeyFrame(Duration.seconds(5), e -> Tareas.ejecutar(() -> {
+            sesion.sesion().comprobarVigencia();
+            return null;
+        }, vigente -> { }, error -> { })));
+        vigilancia.setCycleCount(Animation.INDEFINITE);
+        vigilancia.play();
     }
 
     private void mostrar(Parent raiz) {

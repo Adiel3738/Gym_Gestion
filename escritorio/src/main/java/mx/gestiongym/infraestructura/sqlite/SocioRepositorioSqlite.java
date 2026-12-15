@@ -4,6 +4,7 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.text.Normalizer;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -18,8 +19,10 @@ import mx.gestiongym.dominio.Socio;
 
 public class SocioRepositorioSqlite implements SocioRepositorio {
 
-    private static final String COLUMNAS =
-            "id_socio, numero, nombre, telefono, correo, observaciones, activo, creado_utc, version";
+    static final String COLUMNAS = """
+            id_socio, numero, nombre, telefono, correo, observaciones, activo, creado_utc, version,
+            (SELECT MAX(m.vence) FROM membresias m JOIN pagos p ON p.id_pago = m.id_pago
+             WHERE m.id_socio = socios.id_socio AND p.cancelado_utc IS NULL) AS pagado_hasta""";
 
     private final BaseDatos base;
 
@@ -138,26 +141,37 @@ public class SocioRepositorioSqlite implements SocioRepositorio {
     }
 
     @Override
-    public ResumenSocios resumen(String idNegocio, Instant altasDesde, int limiteRecientes) {
+    public ResumenSocios resumen(String idNegocio, Instant altasDesde, int limiteRecientes, LocalDate hoy,
+                                 LocalDate limite) {
         String conteo = """
                 SELECT COALESCE(SUM(activo), 0), COALESCE(SUM(creado_utc >= ?), 0)
                 FROM socios WHERE id_negocio = ?
                 """;
         String ultimos = "SELECT " + COLUMNAS
                 + " FROM socios WHERE id_negocio = ? ORDER BY creado_utc DESC, numero DESC LIMIT ?";
-        try (var c = base.conectar(); var s = c.prepareStatement(conteo); var u = c.prepareStatement(ultimos)) {
+        String vencen = "SELECT * FROM (SELECT " + COLUMNAS + " FROM socios WHERE id_negocio = ? AND activo = 1) "
+                + "WHERE pagado_hasta BETWEEN ? AND ? ORDER BY pagado_hasta, nombre";
+        try (var c = base.conectar(); var s = c.prepareStatement(conteo); var u = c.prepareStatement(ultimos);
+             var v = c.prepareStatement(vencen)) {
             // Sin la Z final, el texto también incluye fracciones del primer segundo.
             s.setString(1, altasDesde.toString().replace("Z", ""));
             s.setString(2, idNegocio);
             u.setString(1, idNegocio);
             u.setInt(2, limiteRecientes);
-            try (var r = s.executeQuery(); var f = u.executeQuery()) {
+            v.setString(1, idNegocio);
+            v.setString(2, hoy.toString());
+            v.setString(3, limite.toString());
+            try (var r = s.executeQuery(); var f = u.executeQuery(); var w = v.executeQuery()) {
+                List<Socio> porVencer = new ArrayList<>();
+                while (w.next()) {
+                    porVencer.add(leer(w));
+                }
                 List<Socio> recientes = new ArrayList<>();
                 while (f.next()) {
                     recientes.add(leer(f));
                 }
                 r.next();
-                return new ResumenSocios(r.getInt(1), r.getInt(2), recientes);
+                return new ResumenSocios(r.getInt(1), r.getInt(2), recientes, porVencer);
             }
         } catch (SQLException e) {
             throw new DatosException(e);
@@ -184,10 +198,12 @@ public class SocioRepositorioSqlite implements SocioRepositorio {
         }
     }
 
-    private static Socio leer(ResultSet r) throws SQLException {
+    static Socio leer(ResultSet r) throws SQLException {
+        String hasta = r.getString("pagado_hasta");
         return new Socio(r.getString("id_socio"), r.getInt("numero"), r.getString("nombre"),
                 r.getString("telefono"), r.getString("correo"), r.getString("observaciones"),
-                r.getInt("activo") == 1, Instant.parse(r.getString("creado_utc")), r.getInt("version"));
+                r.getInt("activo") == 1, Instant.parse(r.getString("creado_utc")), r.getInt("version"),
+                hasta == null ? null : LocalDate.parse(hasta));
     }
 
     private static String normalizar(String texto) {

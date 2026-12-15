@@ -8,6 +8,7 @@ import java.time.temporal.ChronoUnit;
 import java.util.Locale;
 import java.util.UUID;
 import mx.gestiongym.dominio.DatosUsuario;
+import mx.gestiongym.dominio.Permiso;
 import mx.gestiongym.dominio.Rol;
 import mx.gestiongym.dominio.Usuario;
 import mx.gestiongym.dominio.ValidacionException;
@@ -56,34 +57,43 @@ public class AccesoServicio {
         return new Autenticado(comprobar(acceso, contrasena, false, "Usuario o contraseña incorrectos."));
     }
 
+    /** Como {@link #entrar}, pero entrega un código de recuperación al administrador que aún no tiene. */
+    public PrimerAcceso iniciarSesion(String acceso, String contrasena) {
+        Autenticado quien = entrar(acceso, contrasena);
+        boolean faltaCodigo = quien.usuario().rol() == Rol.ADMINISTRADOR
+                && usuarios.credencial(idNegocio, quien.usuario().acceso())
+                        .filter(c -> c.hashRecuperacion() == null).isPresent();
+        return faltaCodigo ? generarCodigo(quien, contrasena) : new PrimerAcceso(quien, null);
+    }
+
     /** Cambia la contraseña con el código de recuperación y entrega uno nuevo. */
     public PrimerAcceso recuperar(String acceso, String codigo, String contrasena, String repetida) {
         validarNueva(contrasena, repetida, DatosUsuario.normalizarAcceso(acceso));
         Usuario usuario = comprobar(acceso, normalizar(codigo), true, "Usuario o código incorrectos.");
-        return renovar(usuario, contrasena, "Contraseña recuperada");
+        return renovar(usuario, contrasena, null, "Contraseña recuperada");
     }
 
     /** Entrega un código nuevo a quien confirme su contraseña; el anterior deja de servir. */
     public PrimerAcceso generarCodigo(Autenticado quien, String contrasena) {
         Usuario usuario = comprobar(quien.usuario().acceso(), contrasena, false, "La contraseña no es correcta.");
-        return renovar(usuario, null, "Código de recuperación generado");
+        return renovar(usuario, null, Permiso.GESTIONAR_USUARIOS, "Código de recuperación generado");
     }
 
-    private PrimerAcceso renovar(Usuario usuario, String contrasena, String accion) {
+    private PrimerAcceso renovar(Usuario usuario, String contrasena, Permiso permiso, String accion) {
         String codigo = nuevoCodigo();
-        guardar(usuario, contrasena, cifrador.cifrar(normalizar(codigo)), accion);
+        guardar(usuario, contrasena, cifrador.cifrar(normalizar(codigo)), permiso, accion);
         return new PrimerAcceso(new Autenticado(usuario), codigo);
     }
 
     public void cambiarPropia(Autenticado quien, String actual, String contrasena, String repetida) {
         validarNueva(contrasena, repetida, quien.usuario().acceso());
         Usuario usuario = comprobar(quien.usuario().acceso(), actual, false, "La contraseña actual no es correcta.");
-        guardar(usuario, contrasena, null, "Contraseña cambiada");
+        guardar(usuario, contrasena, null, null, "Contraseña cambiada");
     }
 
-    private void guardar(Usuario leido, String contrasena, String hashCodigo, String accion) {
+    private void guardar(Usuario leido, String contrasena, String hashCodigo, Permiso permiso, String accion) {
         if (!usuarios.cambiarContrasena(idNegocio, leido, contrasena == null ? null : cifrador.cifrar(contrasena),
-                hashCodigo, new Movimiento(leido.id(), null, accion, leido.nombre()))) {
+                hashCodigo, new Movimiento(leido.id(), permiso, accion, leido.nombre()))) {
             throw new ValidacionException("La cuenta cambió en otra ventana y no se guardó nada. Vuelve a intentarlo.");
         }
     }
@@ -101,11 +111,11 @@ public class AccesoServicio {
         boolean coincide = cifrador.coincide(secreto == null ? "" : secreto, hash == null ? senuelo() : hash);
         if (hash == null || !coincide || !c.usuario().activo()) {
             if (c != null && !coincide) {
-                usuarios.registrarFallo(c.usuario().id(), INTENTOS, ahora(), ahora().plus(PAUSA));
+                usuarios.registrarFallo(c.usuario().id(), INTENTOS, this::ahora, PAUSA);
             }
             throw new ValidacionException(mensaje);
         }
-        if (!usuarios.limpiarFallos(c.usuario().id(), ahora(), ahora().plus(PAUSA))) {
+        if (!usuarios.limpiarFallos(c.usuario().id(), this::ahora, PAUSA)) {
             throw new ValidacionException(ESPERA);
         }
         return c.usuario();

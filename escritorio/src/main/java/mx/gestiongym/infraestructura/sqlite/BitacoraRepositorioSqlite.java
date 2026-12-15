@@ -67,7 +67,7 @@ public class BitacoraRepositorioSqlite implements BitacoraRepositorio {
         }
     }
 
-    private static void exigirPermiso(Connection c, String idNegocio, Movimiento m) throws SQLException {
+    static void exigirPermiso(Connection c, String idNegocio, Movimiento m) throws SQLException {
         try (var s = c.prepareStatement(
                 "SELECT rol FROM usuarios WHERE id_usuario = ? AND id_negocio = ? AND activo = 1")) {
             s.setString(1, m.idUsuario());

@@ -1,7 +1,9 @@
 package mx.gestiongym.presentacion;
 
+import java.time.LocalDate;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
+import java.util.List;
 import javafx.animation.PauseTransition;
 import javafx.beans.binding.Bindings;
 import javafx.beans.property.ReadOnlyObjectWrapper;
@@ -15,7 +17,10 @@ import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableRow;
 import javafx.scene.control.TableView;
 import javafx.util.Duration;
+import mx.gestiongym.aplicacion.CobroServicio;
+import mx.gestiongym.aplicacion.Cotizacion;
 import mx.gestiongym.aplicacion.SocioServicio;
+import mx.gestiongym.dominio.FormaPago;
 import mx.gestiongym.dominio.Socio;
 
 public class SociosController {
@@ -26,12 +31,14 @@ public class SociosController {
 
     private final PrincipalController principal;
     private final SocioServicio servicio;
+    private final CobroServicio cobros;
     private final boolean puedeCambiarEstado;
     private final PauseTransition espera = new PauseTransition(Duration.millis(200));
     private String filtro = "";
     private int consulta;
 
     @FXML private CheckBox verInactivos;
+    @FXML private Button cobrar;
     @FXML private Button editar;
     @FXML private Button estado;
     @FXML private Label mensaje;
@@ -42,9 +49,12 @@ public class SociosController {
     @FXML private TableColumn<Socio, String> colNombre;
     @FXML private TableColumn<Socio, String> colTelefono;
     @FXML private TableColumn<Socio, String> colAlta;
+    @FXML private TableColumn<Socio, String> colVence;
     @FXML private TableColumn<Socio, String> colEstado;
 
-    SociosController(PrincipalController principal, SocioServicio servicio, boolean puedeCambiarEstado) {
+    SociosController(PrincipalController principal, SocioServicio servicio, CobroServicio cobros,
+                      boolean puedeCambiarEstado) {
+        this.cobros = cobros;
         this.puedeCambiarEstado = puedeCambiarEstado;
         this.principal = principal;
         this.servicio = servicio;
@@ -57,10 +67,15 @@ public class SociosController {
         colNombre.setCellFactory(c -> Vistas.celda(Vistas::avatar, true));
         colTelefono.setCellValueFactory(f -> new ReadOnlyStringWrapper(f.getValue().telefono()));
         colAlta.setCellValueFactory(f -> new ReadOnlyStringWrapper(FECHA.format(f.getValue().creado())));
-        colEstado.setCellValueFactory(f -> new ReadOnlyStringWrapper(f.getValue().activo() ? "Activo" : "Inactivo"));
+        colVence.setCellValueFactory(f -> new ReadOnlyStringWrapper(
+                f.getValue().pagadoHasta() == null ? "—" : Vistas.FECHA.format(f.getValue().pagadoHasta())));
+        colEstado.setCellValueFactory(f -> new ReadOnlyStringWrapper(!f.getValue().activo() ? "Inactivo"
+                : f.getValue().pagado(LocalDate.now()) ? "Vigente" : "No pagado"));
         colEstado.setCellFactory(c -> Vistas.celda(Vistas::estado, false));
 
         var seleccion = tabla.getSelectionModel().selectedItemProperty();
+        cobrar.disableProperty().bind(Bindings.createBooleanBinding(
+                () -> seleccion.get() == null || !seleccion.get().activo(), seleccion));
         editar.disableProperty().bind(seleccion.isNull());
         estado.disableProperty().bind(seleccion.isNull());
         estado.textProperty().bind(Bindings.createStringBinding(
@@ -124,6 +139,54 @@ public class SociosController {
                 tabla.scrollTo(s);
             });
         }, mensaje::setText);
+    }
+
+    /** Llega desde Inicio para elegir a quién cobrarle. */
+    void pedirSocioParaCobrar() {
+        mensaje.setText("Elige a un socio y pulsa «Cobrar membresía».");
+    }
+
+    @FXML
+    private void cobrarMembresia() {
+        cobrarA(tabla.getSelectionModel().getSelectedItem());
+    }
+
+    void cobrarA(Socio socio) {
+        Tareas.ejecutar(() -> cobros.cotizar(socio), opciones -> {
+            if (opciones.isEmpty()) {
+                mensaje.setText("Aún no hay planes. El administrador puede crearlos en Membresías.");
+            } else {
+                abrirCobro(socio, opciones);
+            }
+        }, mensaje::setText);
+    }
+
+    private void abrirCobro(Socio socio, List<Cotizacion> opciones) {
+        String situacion = socio.pagadoHasta() == null ? "sin membresía"
+                : (socio.pagado(LocalDate.now()) ? "vigente hasta el " : "venció el ")
+                        + Vistas.FECHA.format(socio.pagadoHasta());
+        Hoja hoja = new Hoja("Cobrar membresía", socio.nombre() + " · núm. " + socio.numero() + " · " + situacion);
+        var plan = hoja.opcion("planCobro", "Plan", opciones.toArray(Cotizacion[]::new),
+                opciones.size() == 1 ? opciones.getFirst() : null);
+        var forma = hoja.opcion("formaCobro", "Forma de pago", FormaPago.values(), null);
+        Label resumen = hoja.aviso("resumenCobro");
+        plan.valueProperty().subscribe(c -> resumen.setText(c == null ? "Elige un plan para ver el total y las fechas."
+                : "Total a cobrar: " + c.plan().precio() + "\nDel " + Vistas.FECHA.format(c.periodo().inicio())
+                        + " al " + Vistas.FECHA.format(c.periodo().vence())));
+        hoja.acciones("Registrar pago", () -> {
+            Cotizacion elegida = plan.getValue();
+            FormaPago pago = forma.getValue();
+            return () -> cobros.cobrar(elegida, pago);
+        }, cobro -> {
+            principal.cerrarHoja();
+            mensaje.setText("Folio " + cobro.folio() + " cobrado: " + cobro.total() + " en "
+                    + cobro.forma().toString().toLowerCase() + ".");
+            cargar(socio.id());
+        }, "Cancelar", () -> {
+            principal.cerrarHoja();
+            cargar(socio.id());
+        });
+        principal.abrirHoja(hoja);
     }
 
     @FXML

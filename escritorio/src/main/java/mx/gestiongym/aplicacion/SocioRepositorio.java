@@ -1,6 +1,7 @@
 package mx.gestiongym.aplicacion;
 
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.List;
 import mx.gestiongym.dominio.DatosSocio;
 import mx.gestiongym.dominio.Socio;
@@ -21,6 +22,9 @@ public interface SocioRepositorio {
 
     ReporteAltas reporteAltas(String idNegocio, Instant desde, Instant hastaExclusivo);
 
-    /** Cuenta a los activos, las altas desde una fecha y devuelve los registros más recientes. */
-    ResumenSocios resumen(String idNegocio, Instant altasDesde, int limiteRecientes);
+    /**
+     * Cuenta a los activos y las altas desde una fecha; devuelve los registros más recientes y a los socios
+     * cuya última membresía vence entre hoy y el límite.
+     */
+    ResumenSocios resumen(String idNegocio, Instant altasDesde, int limiteRecientes, LocalDate hoy, LocalDate limite);
 }

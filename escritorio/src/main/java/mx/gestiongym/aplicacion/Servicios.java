@@ -10,11 +10,16 @@ public record Servicios(NegocioServicio negocios, Function<Negocio, AccesoServic
                         BiFunction<Negocio, Autenticado, DeSesion> sesionDe) {
 
     /** Servicios disponibles después de iniciar sesión. */
-    public record DeSesion(Autenticado autenticado, AccesoServicio acceso, SocioServicio socios,
-                           UsuarioServicio usuarios, BitacoraServicio bitacora) {
+    public record DeSesion(Sesion sesion, AccesoServicio acceso, SocioServicio socios,
+                           UsuarioServicio usuarios, BitacoraServicio bitacora, PlanServicio planes,
+                           CobroServicio cobros, VisitaServicio visitas) {
+
+        public Autenticado autenticado() {
+            return sesion.autenticado();
+        }
 
         public Usuario usuario() {
-            return autenticado.usuario();
+            return autenticado().usuario();
         }
     }
 }

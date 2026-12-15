@@ -21,33 +21,33 @@
                 <Icono nombre="socios"/>
                 <VBox><Label text="Socios activos" styleClass="fuerte"/><Label fx:id="sociosActivos" text="—" styleClass="cifra"/><Label fx:id="altasSemana" styleClass="detalle"/></VBox>
             </HBox>
-            <HBox styleClass="indicador, futuro" GridPane.columnIndex="1">
+            <HBox styleClass="indicador, ambar" GridPane.columnIndex="1">
                 <Icono nombre="calendario"/>
-                <VBox><Label text="Por vencer" styleClass="fuerte"/><Label text="—" styleClass="cifra"/><Label text="Próximamente" styleClass="detalle"/></VBox>
+                <VBox><Label text="Por vencer" styleClass="fuerte"/><Label fx:id="porVencer" text="—" styleClass="cifra"/><Label text="Próximos 7 días" styleClass="detalle"/></VBox>
             </HBox>
-            <HBox styleClass="indicador, futuro" GridPane.columnIndex="2">
+            <HBox styleClass="indicador, verde" GridPane.columnIndex="2">
                 <Icono nombre="visitas"/>
-                <VBox><Label text="Visitas de hoy" styleClass="fuerte"/><Label text="—" styleClass="cifra"/><Label text="Próximamente" styleClass="detalle"/></VBox>
+                <VBox><Label text="Visitas de hoy" styleClass="fuerte"/><Label fx:id="visitasHoy" text="—" styleClass="cifra"/><Label fx:id="visitasAyer" styleClass="detalle"/></VBox>
             </HBox>
-            <HBox styleClass="indicador, futuro" GridPane.columnIndex="3">
+            <HBox styleClass="indicador, morado" GridPane.columnIndex="3">
                 <Icono nombre="pagos"/>
-                <VBox><Label text="Ingresos de hoy" styleClass="fuerte"/><Label text="—" styleClass="cifra"/><Label text="Próximamente" styleClass="detalle"/></VBox>
+                <VBox><Label text="Ingresos de hoy" styleClass="fuerte"/><Label fx:id="ingresosHoy" text="—" styleClass="cifra"/><Label fx:id="ingresosAyer" styleClass="detalle"/></VBox>
             </HBox>
             <VBox styleClass="tarjeta" GridPane.rowIndex="1" GridPane.columnSpan="2">
                 <Label text="Visitas de la semana" styleClass="encabezado"/>
-                <VBox styleClass="pendiente" VBox.vgrow="ALWAYS"><Icono nombre="reportes"/><Label text="La gráfica aparecerá con el módulo de Visitas." wrapText="true" styleClass="secundario"/></VBox>
+                <HBox fx:id="grafica" styleClass="grafica" VBox.vgrow="ALWAYS"/>
             </VBox>
             <VBox styleClass="tarjeta" GridPane.rowIndex="1" GridPane.columnIndex="2" GridPane.columnSpan="2">
                 <Label text="Accesos rápidos" styleClass="encabezado"/>
                 <HBox spacing="12">
                     <Button fx:id="registrarSocio" text="Registrar&#10;socio" maxWidth="Infinity" HBox.hgrow="ALWAYS" onAction="#registrarSocio" styleClass="acceso, azul"><graphic><Icono nombre="socio-nuevo"/></graphic></Button>
-                    <Button text="Cobrar&#10;membresía" disable="true" maxWidth="Infinity" HBox.hgrow="ALWAYS" styleClass="acceso, morado"><graphic><Icono nombre="membresias"/></graphic></Button>
-                    <Button text="Registrar&#10;entrada" disable="true" maxWidth="Infinity" HBox.hgrow="ALWAYS" styleClass="acceso, verde"><graphic><Icono nombre="visitas"/></graphic></Button>
+                    <Button text="Cobrar&#10;membresía" onAction="#cobrarMembresia" maxWidth="Infinity" HBox.hgrow="ALWAYS" styleClass="acceso, morado"><graphic><Icono nombre="membresias"/></graphic></Button>
+                    <Button fx:id="registrarEntrada" text="Registrar&#10;entrada" onAction="#registrarEntrada" maxWidth="Infinity" HBox.hgrow="ALWAYS" styleClass="acceso, verde"><graphic><Icono nombre="visitas"/></graphic></Button>
                 </HBox>
             </VBox>
             <VBox styleClass="tarjeta" GridPane.rowIndex="2" GridPane.columnSpan="2">
                 <Label text="Membresías próximas a vencer" styleClass="encabezado"/>
-                <VBox styleClass="pendiente" VBox.vgrow="ALWAYS"><Icono nombre="membresias"/><Label text="La lista aparecerá con el módulo de Membresías." wrapText="true" styleClass="secundario"/></VBox>
+                <VBox fx:id="vencimientos" minHeight="168" spacing="4"/>
             </VBox>
             <VBox styleClass="tarjeta" GridPane.rowIndex="2" GridPane.columnIndex="2" GridPane.columnSpan="2">
                 <HBox styleClass="fila">

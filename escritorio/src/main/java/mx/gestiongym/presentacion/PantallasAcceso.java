@@ -49,8 +49,14 @@ final class PantallasAcceso {
         hoja.acciones("Entrar", () -> {
             String u = usuario.getText();
             String c = contrasena.getText();
-            return () -> acceso.entrar(u, c);
-        }, alEntrar, null, null);
+            return () -> acceso.iniciarSesion(u, c);
+        }, datos -> {
+            if (datos.codigoRecuperacion() == null) {
+                alEntrar.accept(datos.autenticado());
+            } else {
+                mostrarCodigo(datos);
+            }
+        }, null, null);
         Button olvido = new Button("¿Olvidaste tu contraseña?");
         olvido.setId("olvido");
         olvido.getStyleClass().add("enlace");

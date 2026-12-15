@@ -22,6 +22,8 @@ public class Icono extends Region {
             Map.entry("reloj", "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z M12 7v5l3 2"),
             Map.entry("empleados", "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8z M4 21v-1a5 5 0 0 1 5-5h6a5 5 0 0 1 5 5v1"),
             Map.entry("bitacora", "M6 3h9l4 4v14H6z M15 3v4h4 M9 12h7 M9 16h7"),
+            Map.entry("ver", "M2 12c2.5-4.5 6-7 10-7s7.5 2.5 10 7c-2.5 4.5-6 7-10 7s-7.5-2.5-10-7z M9 12a3 3 0 1 0 6 0 3 3 0 1 0-6 0z"),
+            Map.entry("ocultar", "M2 12c2.5-4.5 6-7 10-7s7.5 2.5 10 7c-2.5 4.5-6 7-10 7s-7.5-2.5-10-7z M9 12a3 3 0 1 0 6 0 3 3 0 1 0-6 0z M4 20L20 4"),
             Map.entry("tema", "M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5z"));
 
     private final SVGPath trazo = new SVGPath();

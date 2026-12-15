@@ -39,6 +39,12 @@ public class PrincipalController {
     private final EmpleadosController empleados;
     private final BitacoraController bitacora;
     private Parent vistaInicio;
+    private final PlanesController planes;
+    private final PagosController pagos;
+    private Parent vistaPlanes;
+    private Parent vistaPagos;
+    private final VisitasController visitas;
+    private Parent vistaVisitas;
     private Parent vistaSocios;
     private Parent vistaEmpleados;
     private Parent vistaBitacora;
@@ -51,6 +57,9 @@ public class PrincipalController {
     @FXML private TextField busqueda;
     @FXML private Button irInicio;
     @FXML private Button irSocios;
+    @FXML private Button irMembresias;
+    @FXML private Button irPagos;
+    @FXML private Button irVisitas;
     @FXML private Button irEmpleados;
     @FXML private Button irBitacora;
     @FXML private Button irReportes;
@@ -64,8 +73,11 @@ public class PrincipalController {
         this.negocio = negocio;
         reportes = new ReportesController(sesion.socios(), LocalDate::now);
         this.alSalir = alSalir;
-        inicio = new InicioController(this, negocio, sesion.socios());
-        socios = new SociosController(this, sesion.socios(), puede(Permiso.CAMBIAR_ESTADO_SOCIOS));
+        inicio = new InicioController(this, negocio, sesion);
+        socios = new SociosController(this, sesion.socios(), sesion.cobros(), puede(Permiso.CAMBIAR_ESTADO_SOCIOS));
+        planes = new PlanesController(this, sesion.planes());
+        pagos = new PagosController(this, sesion.cobros());
+        visitas = new VisitasController(this, sesion.visitas(), puede(Permiso.GESTIONAR_PLANES));
         empleados = new EmpleadosController(this, sesion);
         bitacora = new BitacoraController(sesion.bitacora());
     }
@@ -74,6 +86,11 @@ public class PrincipalController {
     private void initialize() {
         vistaInicio = Vistas.cargar("inicio", inicio);
         vistaSocios = Vistas.cargar("socios", socios);
+        vistaPlanes = Vistas.cargar("membresias", planes);
+        vistaPagos = Vistas.cargar("pagos", pagos);
+        vistaVisitas = Vistas.cargar("visitas", visitas);
+        permitir(irMembresias, Permiso.GESTIONAR_PLANES);
+        permitir(irPagos, Permiso.GESTIONAR_PAGOS);
         vistaEmpleados = Vistas.cargar("empleados", empleados);
         vistaBitacora = Vistas.cargar("bitacora", bitacora);
         vistaReportes = Vistas.cargar("reportes", reportes);
@@ -122,6 +139,36 @@ public class PrincipalController {
     void mostrarSocios() {
         socios.actualizar();
         mostrar(vistaSocios, irSocios, "Socios");
+    }
+
+    void elegirSocioParaCobrar() {
+        mostrarSocios();
+        socios.pedirSocioParaCobrar();
+    }
+
+    /** Llega desde Visitas cuando un socio sin pagar quiere entrar. */
+    void cobrarA(Socio socio) {
+        busqueda.clear();
+        mostrarSocios();
+        socios.cobrarA(socio);
+    }
+
+    @FXML
+    void mostrarVisitas() {
+        mostrar(vistaVisitas, irVisitas, "Visitas");
+        visitas.abrir();
+    }
+
+    @FXML
+    private void mostrarMembresias() {
+        planes.actualizar("");
+        mostrar(vistaPlanes, irMembresias, "Membresías");
+    }
+
+    @FXML
+    private void mostrarPagos() {
+        pagos.actualizar("");
+        mostrar(vistaPagos, irPagos, "Pagos");
     }
 
     @FXML
@@ -228,7 +275,8 @@ public class PrincipalController {
     private void mostrar(Parent vista, Button opcion, String titulo) {
         contenido.getChildren().setAll(vista);
         seccion.setText(titulo);
-        for (Button b : List.of(irInicio, irSocios, irEmpleados, irBitacora, irReportes, irConfiguracion)) {
+        for (Button b : List.of(irInicio, irSocios, irMembresias, irVisitas, irPagos, irEmpleados,
+                irBitacora, irReportes, irConfiguracion)) {
             b.pseudoClassStateChanged(ACTIVA, b == opcion);
         }
     }

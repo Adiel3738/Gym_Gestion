@@ -1,5 +1,7 @@
 # Gestión Gym
 
+Sistema de gestión para gimnasios desarrollado en Java y JavaFX, con control de socios, membresías, asistencias, pagos y reportes. Incluye base de datos SQLite, funcionamiento sin internet y sincronización opcional con la nube.
+
 - `escritorio/`: aplicación de Windows (Java 25, JavaFX, SQLite). Se abre en NetBeans.
 - `servidor/`: API y base central (Spring Boot, MySQL). Aún no tiene código.
 - `docs/`: idea original, decisiones pendientes y avance.

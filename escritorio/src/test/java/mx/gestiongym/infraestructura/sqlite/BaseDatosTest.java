@@ -1,4 +1,4 @@
-package mx.gestiongym.datos;
+package mx.gestiongym.infraestructura.sqlite;
 
 import static org.junit.jupiter.api.Assertions.*;
 

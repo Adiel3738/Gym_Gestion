@@ -1,18 +1,21 @@
-package mx.gestiongym.servicio;
+package mx.gestiongym.aplicacion;
 
 import static org.junit.jupiter.api.Assertions.*;
 
 import java.nio.file.Path;
 import java.util.List;
 import java.util.TreeSet;
+import java.util.UUID;
 import java.util.concurrent.Callable;
 import java.util.concurrent.Executors;
 import java.util.stream.IntStream;
-import mx.gestiongym.datos.BaseDatos;
-import mx.gestiongym.datos.NegocioRepositorio;
-import mx.gestiongym.datos.SocioRepositorio;
-import mx.gestiongym.modelo.DatosSocio;
-import mx.gestiongym.modelo.Socio;
+import mx.gestiongym.infraestructura.sqlite.BaseDatos;
+import mx.gestiongym.infraestructura.sqlite.NegocioRepositorioSqlite;
+import mx.gestiongym.infraestructura.sqlite.SocioRepositorioSqlite;
+import mx.gestiongym.dominio.DatosSocio;
+import mx.gestiongym.dominio.Negocio;
+import mx.gestiongym.dominio.Socio;
+import mx.gestiongym.dominio.ValidacionException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -31,7 +34,9 @@ class SocioServicioTest {
     }
 
     private SocioServicio para(String nombre) throws Exception {
-        return new SocioServicio(new SocioRepositorio(base), new NegocioRepositorio(base).crear(nombre).id());
+        Negocio negocio = new Negocio(UUID.randomUUID().toString(), nombre);
+        new NegocioRepositorioSqlite(base).guardar(negocio);
+        return new SocioServicio(new SocioRepositorioSqlite(base), negocio.id());
     }
 
     private static DatosSocio datos(String nombre, String telefono) {

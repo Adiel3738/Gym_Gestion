@@ -1,12 +1,12 @@
-package mx.gestiongym.ui;
+package mx.gestiongym.presentacion;
 
 import java.util.function.Consumer;
 import javafx.fxml.FXML;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.TextField;
-import mx.gestiongym.modelo.Negocio;
-import mx.gestiongym.servicio.NegocioServicio;
+import mx.gestiongym.dominio.Negocio;
+import mx.gestiongym.aplicacion.NegocioServicio;
 
 public class BienvenidaController {
 

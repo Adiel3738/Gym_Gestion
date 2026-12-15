@@ -1,4 +1,4 @@
-package mx.gestiongym.datos;
+package mx.gestiongym.infraestructura.sqlite;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -25,15 +25,6 @@ public final class BaseDatos {
         config.setBusyTimeout(5000);
         origen = new SQLiteDataSource(config);
         origen.setUrl("jdbc:sqlite:" + archivo);
-    }
-
-    /** Carpeta de datos: la de desarrollo si se indicó, o la del equipo. */
-    public static Path carpetaPredeterminada() {
-        String indicada = System.getProperty("gestiongym.datos");
-        if (indicada != null && !indicada.isBlank()) {
-            return Path.of(indicada);
-        }
-        return Path.of(System.getenv().getOrDefault("ProgramData", "C:\\ProgramData"), "GestionGym", "datos");
     }
 
     /** Aplica las migraciones pendientes y devuelve la versión del esquema. */

@@ -1,11 +1,11 @@
-package mx.gestiongym.ui;
+package mx.gestiongym.presentacion;
 
 import java.util.concurrent.Callable;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.function.Consumer;
 import javafx.concurrent.Task;
-import mx.gestiongym.servicio.ValidacionException;
+import mx.gestiongym.dominio.ValidacionException;
 
 /** Ejecuta las operaciones de datos en orden y fuera del hilo de la ventana. */
 public final class Tareas {

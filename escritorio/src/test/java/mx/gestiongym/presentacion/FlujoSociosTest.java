@@ -1,4 +1,4 @@
-package mx.gestiongym.ui;
+package mx.gestiongym.presentacion;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -13,7 +13,8 @@ import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.TableView;
 import javafx.scene.control.TextInputControl;
-import mx.gestiongym.modelo.Socio;
+import mx.gestiongym.Composicion;
+import mx.gestiongym.dominio.Socio;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -28,7 +29,7 @@ class FlujoSociosTest {
         Platform.startup(() -> { });
         Navegador navegador = enVentana(Navegador::new);
         escena = navegador.escena();
-        enVentana(() -> { navegador.iniciar(carpeta); return null; });
+        enVentana(() -> { navegador.iniciar(() -> Composicion.abrir(carpeta)); return null; });
 
         esperar(() -> nodo("#continuar") != null);
         pulsar("#continuar");
@@ -46,7 +47,8 @@ class FlujoSociosTest {
         escribir("#telefono", "5512345678");
         pulsar("#guardar");
         esperar(() -> tabla().getItems().size() == 1 && tabla().getSelectionModel().getSelectedItem() != null);
-        assertFalse(enVentana(() -> nodo("#formulario").isVisible()));
+        assertFalse(enVentana(() -> nodo("#hoja").isVisible()));
+        assertTrue(enVentana(() -> nodo("#guardar").isDisabled()), "una hoja oculta no debe guardar");
 
         pulsar("#editar");
         escribir("#nombre", "María Gómez Ruiz");

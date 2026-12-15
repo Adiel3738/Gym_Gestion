@@ -1,4 +1,4 @@
-package mx.gestiongym.datos;
+package mx.gestiongym.infraestructura.sqlite;
 
 import java.sql.ResultSet;
 import java.sql.SQLException;
@@ -8,21 +8,24 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.UUID;
-import mx.gestiongym.modelo.DatosSocio;
-import mx.gestiongym.modelo.Socio;
+import mx.gestiongym.aplicacion.DatosException;
+import mx.gestiongym.aplicacion.SocioRepositorio;
+import mx.gestiongym.dominio.DatosSocio;
+import mx.gestiongym.dominio.Socio;
 
-public class SocioRepositorio {
+public class SocioRepositorioSqlite implements SocioRepositorio {
 
     private static final String COLUMNAS =
             "id_socio, numero, nombre, telefono, correo, observaciones, activo, creado_utc";
 
     private final BaseDatos base;
 
-    public SocioRepositorio(BaseDatos base) {
+    public SocioRepositorioSqlite(BaseDatos base) {
         this.base = base;
     }
 
-    public Socio crear(String idNegocio, DatosSocio d) throws SQLException {
+    @Override
+    public Socio crear(String idNegocio, DatosSocio d) {
         // El número se calcula dentro del mismo INSERT para que dos altas no lo repitan.
         String sql = """
                 INSERT INTO socios (id_socio, id_negocio, numero, nombre, telefono, correo, observaciones,
@@ -52,10 +55,13 @@ public class SocioRepositorio {
                     return leer(r);
                 }
             }
+        } catch (SQLException e) {
+            throw new DatosException(e);
         }
     }
 
-    public boolean actualizar(String idNegocio, String idSocio, DatosSocio d) throws SQLException {
+    @Override
+    public boolean actualizar(String idNegocio, String idSocio, DatosSocio d) {
         String sql = """
                 UPDATE socios SET nombre = ?, telefono = ?, correo = ?, observaciones = ?,
                                   nombre_busqueda = ?, telefono_busqueda = ?
@@ -71,22 +77,26 @@ public class SocioRepositorio {
             s.setString(7, idSocio);
             s.setString(8, idNegocio);
             return s.executeUpdate() == 1;
+        } catch (SQLException e) {
+            throw new DatosException(e);
         }
     }
 
-    public boolean cambiarEstado(String idNegocio, String idSocio, boolean activo) throws SQLException {
+    @Override
+    public boolean cambiarEstado(String idNegocio, String idSocio, boolean activo) {
         try (var c = base.conectar();
              var s = c.prepareStatement("UPDATE socios SET activo = ? WHERE id_socio = ? AND id_negocio = ?")) {
             s.setInt(1, activo ? 1 : 0);
             s.setString(2, idSocio);
             s.setString(3, idNegocio);
             return s.executeUpdate() == 1;
+        } catch (SQLException e) {
+            throw new DatosException(e);
         }
     }
 
-    /** Busca por nombre, número exacto o parte del teléfono. */
-    public List<Socio> buscar(String idNegocio, String texto, boolean incluirInactivos, int limite)
-            throws SQLException {
+    @Override
+    public List<Socio> buscar(String idNegocio, String texto, boolean incluirInactivos, int limite) {
         String digitos = texto.matches("[\\d\\s()+-]+") ? soloDigitos(texto) : "";
         String sql = "SELECT " + COLUMNAS + " " + """
                 FROM socios
@@ -110,6 +120,8 @@ public class SocioRepositorio {
                 }
                 return socios;
             }
+        } catch (SQLException e) {
+            throw new DatosException(e);
         }
     }
 

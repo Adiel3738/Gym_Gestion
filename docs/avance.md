@@ -4,6 +4,7 @@
 - [x] Estructura de carpetas y repositorio Git
 - [x] Base SQLite con migraciones
 - [x] Pruebas automáticas
+- [x] Clean Architecture y vistas estilo Apple
 
 ## Etapa 2: socios
 - [x] Nombre del gimnasio en el primer inicio

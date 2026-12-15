@@ -1,4 +1,4 @@
-package mx.gestiongym.ui;
+package mx.gestiongym.presentacion;
 
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
@@ -19,12 +19,13 @@ import javafx.scene.control.TableRow;
 import javafx.scene.control.TableView;
 import javafx.scene.control.TextArea;
 import javafx.scene.control.TextField;
+import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.util.Duration;
-import mx.gestiongym.modelo.DatosSocio;
-import mx.gestiongym.modelo.Negocio;
-import mx.gestiongym.modelo.Socio;
-import mx.gestiongym.servicio.SocioServicio;
+import mx.gestiongym.dominio.DatosSocio;
+import mx.gestiongym.dominio.Negocio;
+import mx.gestiongym.dominio.Socio;
+import mx.gestiongym.aplicacion.SocioServicio;
 
 public class SociosController {
 
@@ -53,7 +54,7 @@ public class SociosController {
     @FXML private TableColumn<Socio, String> colTelefono;
     @FXML private TableColumn<Socio, String> colAlta;
     @FXML private TableColumn<Socio, String> colEstado;
-    @FXML private VBox formulario;
+    @FXML private StackPane hoja;
     @FXML private Label tituloFormulario;
     @FXML private TextField nombre;
     @FXML private TextField telefono;
@@ -154,10 +155,14 @@ public class SociosController {
 
     @FXML
     private void guardarSocio() {
-        var datos = new DatosSocio(nombre.getText(), telefono.getText(), correo.getText(), observaciones.getText());
+        String n = nombre.getText();
+        String t = telefono.getText();
+        String c = correo.getText();
+        String o = observaciones.getText();
         Socio original = enEdicion;
         guardando(true); // Evita registrar dos veces con doble clic.
         Tareas.ejecutar(() -> {
+            DatosSocio datos = new DatosSocio(n, t, c, o);
             if (original == null) {
                 return servicio.registrar(datos);
             }
@@ -207,14 +212,17 @@ public class SociosController {
         Alert alerta = new Alert(Alert.AlertType.CONFIRMATION,
                 "Su información se conserva y puedes reactivarlo después.", baja, no);
         alerta.initOwner(tabla.getScene().getWindow());
+        alerta.setGraphic(null);
+        alerta.getDialogPane().getStylesheets().setAll(tabla.getScene().getStylesheets());
+        alerta.getDialogPane().lookupButton(baja).getStyleClass().add("peligro");
         alerta.setTitle("Dar de baja");
         alerta.setHeaderText("¿Dar de baja a " + socio.nombre() + "?");
         return alerta.showAndWait().filter(baja::equals).isPresent();
     }
 
     private void mostrarFormulario(boolean visible) {
-        formulario.setVisible(visible);
-        formulario.setManaged(visible);
+        hoja.setVisible(visible);
+        hoja.setDisable(!visible); // Enter y Esc no deben activar una hoja oculta.
         lista.setDisable(visible);
     }
 }

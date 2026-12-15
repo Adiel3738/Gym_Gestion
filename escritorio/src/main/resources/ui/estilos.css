@@ -1,22 +1,60 @@
-.root { -fx-font-family: "Segoe UI"; -fx-font-size: 14px; -fx-background-color: #f3f5f4; -fx-accent: #1f6f54; -fx-focus-color: #1f6f54; -fx-faint-focus-color: #1f6f5422; }
+/* Estilo inspirado en macOS: superficies claras, azul de acento, esquinas suaves y pocas líneas. */
+.root { -azul: #0071e3; -azul-oscuro: #0060c2; -texto: #1d1d1f; -gris: #65656a; -linea: #dcdce1;
+        -fx-font-family: "Segoe UI"; -fx-font-size: 14px; -fx-background-color: white;
+        -fx-accent: -azul; -fx-focus-color: -azul; -fx-faint-focus-color: #0071e333; }
+.label, .check-box { -fx-text-fill: -texto; }
+.fondo { -fx-background-color: #f5f5f7; }
 .aviso-inicial { -fx-padding: 48; -fx-font-size: 16px; }
-.titulo { -fx-font-size: 26px; -fx-font-weight: bold; -fx-text-fill: #17352b; }
-.subtitulo { -fx-font-size: 18px; -fx-font-weight: bold; -fx-text-fill: #17352b; -fx-padding: 0 0 8 0; }
-.secundario { -fx-text-fill: #4d625a; }
-.error { -fx-text-fill: #a3231b; }
-.bienvenida { -fx-background-color: white; -fx-background-radius: 8; -fx-padding: 36; -fx-spacing: 12; }
-.menu { -fx-background-color: #17352b; -fx-padding: 24 12; -fx-spacing: 6; -fx-pref-width: 200; }
-.menu .negocio { -fx-text-fill: white; -fx-font-size: 17px; -fx-font-weight: bold; -fx-padding: 0 10 18 10; }
-.menu .opcion { -fx-text-fill: white; -fx-background-color: #2b5546; -fx-background-radius: 6; -fx-padding: 9 10; }
-.contenido { -fx-padding: 24; -fx-spacing: 14; }
+.titulo { -fx-font-size: 28px; -fx-font-weight: bold; }
+.subtitulo { -fx-font-size: 20px; -fx-font-weight: bold; -fx-padding: 0 0 6 0; }
+.secundario, .etiqueta { -fx-text-fill: -gris; }
+.etiqueta { -fx-font-size: 13px; }
+.error { -fx-text-fill: #c9261c; }
+
+.menu { -fx-background-color: #f0f0f4; -fx-border-color: transparent -linea transparent transparent; -fx-padding: 26 12; -fx-spacing: 4; -fx-pref-width: 210; }
+.menu .negocio { -fx-font-size: 16px; -fx-font-weight: bold; -fx-padding: 0 10 16 10; }
+.menu .opcion { -fx-background-color: #dcdce3; -fx-background-radius: 7; -fx-padding: 7 10; }
+
+.contenido { -fx-padding: 24 28; -fx-spacing: 16; }
+.contenido:disabled, .velo:disabled { -fx-opacity: 1; }
 .fila { -fx-spacing: 10; -fx-alignment: center-left; }
-.formulario { -fx-background-color: white; -fx-border-color: transparent transparent transparent #d5ddd9; -fx-padding: 24; -fx-spacing: 7; }
-.button { -fx-padding: 8 14; }
-.text-field { -fx-padding: 8 10; }
-.button.principal { -fx-background-color: #1f6f54; -fx-background-radius: 5; -fx-text-fill: white; }
-.button.principal:hover { -fx-background-color: #195c45; }
-.button.principal:focused { -fx-background-color: #17352b, #1f6f54; -fx-background-insets: -2, 0; -fx-background-radius: 7, 5; }
-.table-view { -fx-fixed-cell-size: 36; }
-.table-cell { -fx-alignment: center-left; }
-.table-row-cell:inactivo .table-cell { -fx-text-fill: #68756f; }
-.table-row-cell:inactivo:selected .table-cell { -fx-text-fill: white; }
+
+.button { -fx-background-color: #e9e9ed; -fx-background-radius: 8; -fx-background-insets: 0; -fx-text-fill: -texto; -fx-padding: 8 16; }
+.button:hover { -fx-background-color: #dedee3; }
+.button:pressed { -fx-background-color: #d0d0d6; }
+.button:focused { -fx-background-color: #8dbdf2, #e9e9ed; -fx-background-insets: -3, 0; -fx-background-radius: 11, 8; }
+.button.principal { -fx-background-color: -azul; -fx-text-fill: white; }
+.button.principal:hover { -fx-background-color: -azul-oscuro; }
+.button.principal:focused { -fx-background-color: #8dbdf2, -azul; }
+.button.peligro { -fx-background-color: #c9261c; -fx-text-fill: white; }
+.button.peligro:focused { -fx-background-color: #eba9a4, #c9261c; }
+
+.text-field, .text-area { -fx-background-color: -linea, white; -fx-background-insets: 0, 1; -fx-background-radius: 8, 7; -fx-prompt-text-fill: #6e6e73; }
+.text-field { -fx-padding: 8 11; }
+.text-area { -fx-padding: 1; }
+.text-area .scroll-pane, .text-area .viewport, .text-area .content { -fx-background-color: transparent; }
+.text-field:focused, .text-area:focused { -fx-background-color: #8dbdf2, -azul, white; -fx-background-insets: -3, 0, 1; -fx-background-radius: 11, 8, 7; }
+.text-field.busqueda { -fx-background-color: #ececf0; -fx-background-insets: 0; -fx-background-radius: 9; }
+.text-field.busqueda:focused { -fx-background-color: #8dbdf2, white; -fx-background-insets: -3, 0; -fx-background-radius: 12, 9; }
+.check-box .box { -fx-background-color: #aeaeb4, white; -fx-background-insets: 0, 1; -fx-background-radius: 5, 4; }
+.check-box:selected .box { -fx-background-color: -azul; -fx-background-insets: 0; }
+.check-box:selected .mark { -fx-background-color: white; }
+.check-box:focused .box { -fx-border-color: #8dbdf2; -fx-border-width: 2; -fx-border-insets: -3; -fx-border-radius: 7; }
+
+.tarjeta { -fx-background-color: white; -fx-border-color: -linea; -fx-border-radius: 12; -fx-background-radius: 12; -fx-padding: 6; }
+.table-view { -fx-background-color: transparent; -fx-padding: 0; -fx-fixed-cell-size: 42; -fx-table-cell-border-color: transparent; }
+.table-view .column-header-background, .table-view .column-header, .table-view .filler { -fx-background-color: transparent; -fx-size: 34; }
+.table-view .column-header .label { -fx-alignment: center-left; -fx-text-fill: -gris; -fx-font-size: 12px; -fx-font-weight: normal; -fx-padding: 0 10; }
+.table-cell { -fx-background-color: transparent; -fx-border-width: 0; -fx-background-insets: 0; -fx-border-color: transparent; -fx-alignment: center-left; -fx-padding: 0 10; -fx-text-fill: -texto; }
+.table-row-cell, .table-row-cell:odd { -fx-background-color: #ebebef, white; -fx-background-insets: 0, 0 0 1 0; }
+.table-row-cell:hover { -fx-background-color: #f5f5f7; -fx-background-radius: 8; }
+.table-row-cell:empty { -fx-background-color: transparent; }
+.table-row-cell:selected { -fx-background-color: -azul; -fx-background-insets: 0; -fx-background-radius: 8; }
+.table-row-cell:inactivo .table-cell { -fx-text-fill: -gris; }
+.table-row-cell:selected .table-cell { -fx-text-fill: white; }
+
+.velo { -fx-background-color: #00000040; }
+.hoja { -fx-background-color: white; -fx-background-radius: 14; -fx-padding: 28; -fx-spacing: 8; -fx-effect: dropshadow(gaussian, #00000038, 32, 0, 0, 10); }
+.dialog-pane { -fx-pref-width: 460; -fx-background-color: white; -fx-padding: 12; }
+.dialog-pane .header-panel { -fx-background-color: white; }
+.dialog-pane .header-panel .label { -fx-font-size: 17px; -fx-font-weight: bold; }

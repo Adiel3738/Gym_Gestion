@@ -1,4 +1,4 @@
-package mx.gestiongym.modelo;
+package mx.gestiongym.dominio;
 
 import java.time.Instant;
 

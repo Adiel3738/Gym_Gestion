@@ -4,7 +4,7 @@ Sistema de gestión para gimnasios desarrollado en Java y JavaFX, con control de
 
 - `escritorio/`: aplicación de Windows (Java 25, JavaFX, SQLite). Se abre en NetBeans.
 - `servidor/`: API y base central (Spring Boot, MySQL). Aún no tiene código.
-- `docs/`: idea original, decisiones pendientes y avance.
+- `docs/`: idea original, arquitectura, decisiones pendientes y avance.
 
 ## Ver la aplicación
 NetBeans: File > Open Project > `escritorio`, y luego Run (F6).

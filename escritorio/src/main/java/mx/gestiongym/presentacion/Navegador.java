@@ -1,27 +1,26 @@
-package mx.gestiongym.ui;
+package mx.gestiongym.presentacion;
 
 import java.io.IOException;
 import java.io.UncheckedIOException;
-import java.nio.file.Path;
+import java.util.Optional;
+import java.util.concurrent.Callable;
 import javafx.fxml.FXMLLoader;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.scene.control.Label;
-import mx.gestiongym.datos.BaseDatos;
-import mx.gestiongym.datos.NegocioRepositorio;
-import mx.gestiongym.datos.SocioRepositorio;
-import mx.gestiongym.modelo.Negocio;
-import mx.gestiongym.servicio.NegocioServicio;
-import mx.gestiongym.servicio.SocioServicio;
+import mx.gestiongym.aplicacion.Servicios;
+import mx.gestiongym.dominio.Negocio;
 
-/** Prepara los datos y decide qué pantalla se muestra. */
+/** Decide qué pantalla se muestra. */
 public class Navegador {
 
+    private record Arranque(Servicios servicios, Optional<Negocio> negocio) {
+    }
+
     private final Scene escena;
-    private volatile BaseDatos base;
 
     public Navegador() {
-        escena = new Scene(aviso("Preparando la base de datos..."), 1080, 660);
+        escena = new Scene(aviso("Preparando la base de datos..."), 1080, 680);
         escena.getStylesheets().add(Navegador.class.getResource("/ui/estilos.css").toExternalForm());
     }
 
@@ -29,24 +28,23 @@ public class Navegador {
         return escena;
     }
 
-    public void iniciar(Path carpeta) {
+    public void iniciar(Callable<Servicios> abrir) {
         Tareas.ejecutar(() -> {
-            base = new BaseDatos(carpeta);
-            base.actualizar();
-            return new NegocioServicio(new NegocioRepositorio(base)).actual();
-        }, negocio -> negocio.ifPresentOrElse(this::mostrarPrincipal, this::mostrarBienvenida),
+            Servicios servicios = abrir.call();
+            return new Arranque(servicios, servicios.negocios().actual());
+        }, a -> a.negocio().ifPresentOrElse(n -> mostrarPrincipal(a.servicios(), n),
+                () -> mostrarBienvenida(a.servicios())),
                 error -> escena.setRoot(aviso("No se pudo preparar la base de datos. "
                         + "Cierra el programa y vuelve a intentarlo. Si continúa, solicita soporte.")));
     }
 
-    private void mostrarBienvenida() {
-        var servicio = new NegocioServicio(new NegocioRepositorio(base));
-        escena.setRoot(cargar("bienvenida", new BienvenidaController(servicio, this::mostrarPrincipal)));
+    private void mostrarBienvenida(Servicios servicios) {
+        escena.setRoot(cargar("bienvenida",
+                new BienvenidaController(servicios.negocios(), n -> mostrarPrincipal(servicios, n))));
     }
 
-    private void mostrarPrincipal(Negocio negocio) {
-        var servicio = new SocioServicio(new SocioRepositorio(base), negocio.id());
-        escena.setRoot(cargar("socios", new SociosController(negocio, servicio)));
+    private void mostrarPrincipal(Servicios servicios, Negocio negocio) {
+        escena.setRoot(cargar("socios", new SociosController(negocio, servicios.sociosDe().apply(negocio))));
     }
 
     private static Parent cargar(String pantalla, Object controlador) {

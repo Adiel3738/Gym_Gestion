@@ -8,7 +8,7 @@
         <Label text="Consulta cuántos socios se registraron en un periodo y cuántos siguen activos." wrapText="true" styleClass="secundario"/>
         <VBox styleClass="tarjeta">
             <Label text="Periodo de alta" styleClass="encabezado"/>
-            <FlowPane hgap="16" vgap="10" alignment="BOTTOM_LEFT">
+            <FlowPane hgap="16" vgap="10" rowValignment="BOTTOM">
                 <VBox spacing="4"><Label text="Desde"/><DatePicker fx:id="desde" editable="false" prefWidth="160" accessibleText="Fecha inicial"/></VBox>
                 <VBox spacing="4"><Label text="Hasta"/><DatePicker fx:id="hasta" editable="false" prefWidth="160" accessibleText="Fecha final"/></VBox>
                 <Button fx:id="consultar" text="Consultar" onAction="#actualizar" styleClass="principal"/>

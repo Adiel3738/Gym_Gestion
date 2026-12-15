@@ -3,13 +3,16 @@ package mx.gestiongym.presentacion;
 import static org.junit.jupiter.api.Assertions.*;
 
 import java.nio.file.Path;
+import java.time.LocalDate;
 import java.util.concurrent.Callable;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicReference;
 import javafx.application.Platform;
 import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.control.Button;
+import javafx.scene.control.DatePicker;
 import javafx.scene.control.Label;
 import javafx.scene.control.MenuButton;
 import javafx.scene.control.TableView;
@@ -25,9 +28,40 @@ class FlujoSociosTest {
     @TempDir Path carpeta;
     private Scene escena;
 
+    @org.junit.jupiter.api.BeforeAll
+    static void iniciarVentanas() {
+        Platform.startup(() -> { });
+    }
+
+    @Test
+    void elReporteSigueLaFechaDeHoySalvoQueSeElijaOtra() throws Exception {
+        var servicios = Composicion.abrir(carpeta);
+        var negocio = servicios.negocios().crear("Gym");
+        var admin = servicios.accesoDe().apply(negocio)
+                .crearAdministrador("Laura", "laura", "gimnasio-2026", "gimnasio-2026").autenticado();
+        var hoy = new AtomicReference<>(LocalDate.of(2026, 12, 14));
+        var reportes = new ReportesController(servicios.sesionDe().apply(negocio, admin).socios(), hoy::get);
+        escena = enVentana(() -> new Scene(Vistas.cargar("reportes", reportes)));
+
+        hoy.set(LocalDate.of(2026, 12, 15));
+        assertEquals(hoy.get(), enVentana(() -> { reportes.actualizar(); return fecha("#hasta").getValue(); }));
+        esperar(() -> !fecha("#hasta").isDisabled());
+
+        var elegida = LocalDate.of(2026, 12, 10);
+        assertEquals(elegida, enVentana(() -> {
+            fecha("#hasta").setValue(elegida);
+            reportes.actualizar();
+            return fecha("#hasta").getValue();
+        }));
+        esperar(() -> !fecha("#hasta").isDisabled()); // Deja terminar la consulta antes de borrar la base.
+    }
+
+    private DatePicker fecha(String id) {
+        return (DatePicker) nodo(id);
+    }
+
     @Test
     void flujoCompleto() throws Exception {
-        Platform.startup(() -> { });
         Navegador navegador = enVentana(Navegador::new);
         escena = navegador.escena();
         enVentana(() -> { navegador.iniciar(() -> Composicion.abrir(carpeta)); return null; });

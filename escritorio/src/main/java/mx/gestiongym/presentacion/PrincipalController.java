@@ -2,6 +2,7 @@ package mx.gestiongym.presentacion;
 
 import java.io.IOException;
 import java.io.UncheckedIOException;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Properties;
 import javafx.css.PseudoClass;
@@ -61,7 +62,7 @@ public class PrincipalController {
     PrincipalController(Negocio negocio, Servicios.DeSesion sesion, Runnable alSalir) {
         this.sesion = sesion;
         this.negocio = negocio;
-        reportes = new ReportesController(sesion.socios());
+        reportes = new ReportesController(sesion.socios(), LocalDate::now);
         this.alSalir = alSalir;
         inicio = new InicioController(this, negocio, sesion.socios());
         socios = new SociosController(this, sesion.socios(), puede(Permiso.CAMBIAR_ESTADO_SOCIOS));

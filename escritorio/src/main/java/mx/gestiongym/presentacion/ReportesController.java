@@ -1,6 +1,7 @@
 package mx.gestiongym.presentacion;
 
 import java.time.LocalDate;
+import java.util.function.Supplier;
 import javafx.fxml.FXML;
 import javafx.scene.control.Button;
 import javafx.scene.control.DatePicker;
@@ -9,6 +10,8 @@ import mx.gestiongym.aplicacion.SocioServicio;
 
 public class ReportesController {
     private final SocioServicio socios;
+    private final Supplier<LocalDate> hoy;
+    private boolean hastaHoy = true;
     @FXML private DatePicker desde;
     @FXML private DatePicker hasta;
     @FXML private Button consultar;
@@ -17,17 +20,21 @@ public class ReportesController {
     @FXML private Label altasInactivas;
     @FXML private Label aviso;
 
-    ReportesController(SocioServicio socios) {
+    ReportesController(SocioServicio socios, Supplier<LocalDate> hoy) {
         this.socios = socios;
+        this.hoy = hoy;
     }
 
     @FXML
     private void initialize() {
-        LocalDate hoy = LocalDate.now();
-        desde.setValue(hoy.withDayOfMonth(1));
-        hasta.setValue(hoy);
+        LocalDate fecha = hoy.get();
+        desde.setValue(fecha.withDayOfMonth(1));
+        hasta.setValue(fecha);
         desde.valueProperty().addListener((o, anterior, nuevo) -> limpiar());
-        hasta.valueProperty().addListener((o, anterior, nuevo) -> limpiar());
+        hasta.valueProperty().addListener((o, anterior, nuevo) -> {
+            hastaHoy = hoy.get().equals(nuevo);
+            limpiar();
+        });
     }
 
     private void limpiar() {
@@ -39,6 +46,9 @@ public class ReportesController {
 
     @FXML
     void actualizar() {
+        if (hastaHoy) {
+            hasta.setValue(hoy.get()); // La app puede seguir abierta después de medianoche.
+        }
         limpiar();
         LocalDate inicio = desde.getValue();
         LocalDate fin = hasta.getValue();

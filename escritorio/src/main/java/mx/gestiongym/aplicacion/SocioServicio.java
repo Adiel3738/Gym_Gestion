@@ -6,7 +6,9 @@ import java.time.ZoneId;
 import java.time.temporal.TemporalAdjusters;
 import java.util.List;
 import mx.gestiongym.dominio.DatosSocio;
+import mx.gestiongym.dominio.Permiso;
 import mx.gestiongym.dominio.Socio;
+import mx.gestiongym.dominio.Usuario;
 import mx.gestiongym.dominio.ValidacionException;
 
 public class SocioServicio {
@@ -14,33 +16,52 @@ public class SocioServicio {
     public static final int LIMITE = 200;
 
     private final SocioRepositorio socios;
-    private final String idNegocio;
+    private final Sesion sesion;
 
-    public SocioServicio(SocioRepositorio socios, String idNegocio) {
+    public SocioServicio(SocioRepositorio socios, Sesion sesion) {
         this.socios = socios;
-        this.idNegocio = idNegocio;
+        this.sesion = sesion;
     }
 
     public List<Socio> buscar(String texto, boolean incluirInactivos) {
-        return socios.buscar(idNegocio, texto == null ? "" : texto, incluirInactivos, LIMITE);
+        sesion.exigir(Permiso.ATENDER_SOCIOS);
+        return socios.buscar(sesion.idNegocio(), texto == null ? "" : texto, incluirInactivos, LIMITE);
     }
 
     /** Resumen con la semana en curso, que empieza el lunes. */
     public ResumenSocios resumen() {
+        sesion.exigir(Permiso.ATENDER_SOCIOS);
         var lunes = LocalDate.now().with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
-        return socios.resumen(idNegocio, lunes.atStartOfDay(ZoneId.systemDefault()).toInstant(), 3);
+        return socios.resumen(sesion.idNegocio(), lunes.atStartOfDay(ZoneId.systemDefault()).toInstant(), 3);
     }
 
     public Socio registrar(DatosSocio datos) {
-        return socios.crear(idNegocio, datos);
+        Usuario actor = sesion.exigir(Permiso.ATENDER_SOCIOS);
+        return socios.crear(sesion.idNegocio(), datos,
+                new Movimiento(actor.id(), Permiso.ATENDER_SOCIOS, "Socio registrado", datos.nombre()));
     }
 
     public void editar(Socio leido, DatosSocio datos) {
-        comprobar(socios.actualizar(idNegocio, leido, datos));
+        Usuario actor = sesion.exigir(Permiso.ATENDER_SOCIOS);
+        String detalle = new Cambios().agregar("nombre", leido.nombre(), datos.nombre())
+                .agregar("teléfono", leido.telefono(), datos.telefono())
+                .agregar("correo", leido.correo(), datos.correo())
+                .agregar("observaciones", leido.observaciones(), datos.observaciones()).texto();
+        if (!detalle.isEmpty()) {
+            comprobar(socios.actualizar(sesion.idNegocio(), leido, datos,
+                    new Movimiento(actor.id(), Permiso.ATENDER_SOCIOS, "Socio editado", describir(leido) + ": " + detalle)));
+        }
     }
 
     public void cambiarEstado(Socio leido, boolean activo) {
-        comprobar(socios.cambiarEstado(idNegocio, leido, activo));
+        Usuario actor = sesion.exigir(Permiso.CAMBIAR_ESTADO_SOCIOS);
+        comprobar(socios.cambiarEstado(sesion.idNegocio(), leido, activo,
+                new Movimiento(actor.id(), Permiso.CAMBIAR_ESTADO_SOCIOS,
+                        activo ? "Socio reactivado" : "Socio dado de baja", describir(leido))));
+    }
+
+    private static String describir(Socio socio) {
+        return socio.nombre() + " (núm. " + socio.numero() + ")";
     }
 
     private static void comprobar(boolean guardado) {

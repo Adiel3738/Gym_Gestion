@@ -2,6 +2,7 @@ package mx.gestiongym.presentacion;
 
 import java.io.IOException;
 import java.io.UncheckedIOException;
+import java.util.List;
 import java.util.Properties;
 import javafx.css.PseudoClass;
 import javafx.fxml.FXML;
@@ -9,13 +10,16 @@ import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
+import javafx.scene.control.MenuButton;
+import javafx.scene.control.MenuItem;
 import javafx.scene.control.TextField;
 import javafx.scene.control.ToggleButton;
 import javafx.scene.input.KeyCombination;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.StackPane;
-import mx.gestiongym.aplicacion.SocioServicio;
+import mx.gestiongym.aplicacion.Servicios;
 import mx.gestiongym.dominio.Negocio;
+import mx.gestiongym.dominio.Permiso;
 import mx.gestiongym.dominio.Socio;
 
 /** Marco de la aplicación: menú, buscador, modo oscuro y hojas superpuestas. */
@@ -23,11 +27,16 @@ public class PrincipalController {
 
     private static final PseudoClass ACTIVA = PseudoClass.getPseudoClass("activa");
 
-    private final SocioServicio servicio;
+    private final Servicios.DeSesion sesion;
+    private final Runnable alSalir;
     private final InicioController inicio;
     private final SociosController socios;
+    private final EmpleadosController empleados;
+    private final BitacoraController bitacora;
     private Parent vistaInicio;
     private Parent vistaSocios;
+    private Parent vistaEmpleados;
+    private Parent vistaBitacora;
 
     @FXML private BorderPane marco;
     @FXML private StackPane contenido;
@@ -37,18 +46,32 @@ public class PrincipalController {
     @FXML private TextField busqueda;
     @FXML private Button irInicio;
     @FXML private Button irSocios;
+    @FXML private Button irEmpleados;
+    @FXML private Button irBitacora;
+    @FXML private MenuButton menuUsuario;
+    @FXML private MenuItem opcionCodigo;
     @FXML private ToggleButton modoOscuro;
 
-    PrincipalController(Negocio negocio, SocioServicio servicio) {
-        this.servicio = servicio;
-        inicio = new InicioController(this, negocio, servicio);
-        socios = new SociosController(this, servicio);
+    PrincipalController(Negocio negocio, Servicios.DeSesion sesion, Runnable alSalir) {
+        this.sesion = sesion;
+        this.alSalir = alSalir;
+        inicio = new InicioController(this, negocio, sesion.socios());
+        socios = new SociosController(this, sesion.socios(), puede(Permiso.CAMBIAR_ESTADO_SOCIOS));
+        empleados = new EmpleadosController(this, sesion);
+        bitacora = new BitacoraController(sesion.bitacora());
     }
 
     @FXML
     private void initialize() {
         vistaInicio = Vistas.cargar("inicio", inicio);
         vistaSocios = Vistas.cargar("socios", socios);
+        vistaEmpleados = Vistas.cargar("empleados", empleados);
+        vistaBitacora = Vistas.cargar("bitacora", bitacora);
+        permitir(irEmpleados, Permiso.GESTIONAR_USUARIOS);
+        permitir(irBitacora, Permiso.VER_BITACORA);
+        opcionCodigo.setVisible(puede(Permiso.GESTIONAR_USUARIOS));
+        menuUsuario.setText(sesion.usuario().nombre());
+        menuUsuario.setGraphic(Vistas.avatar(sesion.usuario().nombre()));
         version.setText("Gym_Gestion v" + leerVersion());
         busqueda.textProperty().addListener((o, antes, ahora) -> {
             if (!ahora.isBlank()) {
@@ -88,9 +111,65 @@ public class PrincipalController {
         mostrar(vistaSocios, irSocios, "Socios");
     }
 
+    @FXML
+    private void mostrarEmpleados() {
+        empleados.actualizar("");
+        mostrar(vistaEmpleados, irEmpleados, "Empleados");
+    }
+
+    @FXML
+    private void mostrarBitacora() {
+        bitacora.actualizar();
+        mostrar(vistaBitacora, irBitacora, "Bitácora");
+    }
+
+    @FXML
+    private void cerrarSesion() {
+        alSalir.run();
+    }
+
+    @FXML
+    private void cambiarContrasena() {
+        Hoja hoja = new Hoja("Cambiar contraseña", null);
+        var actual = hoja.secreto("actual", "Contraseña actual");
+        var nueva = hoja.secreto("contrasena", "Contraseña nueva");
+        var repetida = hoja.secreto("repetida", "Repite la contraseña nueva");
+        hoja.acciones("Cambiar", () -> {
+            String a = actual.getText();
+            String n = nueva.getText();
+            String r = repetida.getText();
+            return () -> {
+                sesion.acceso().cambiarPropia(sesion.autenticado(), a, n, r);
+                return null;
+            };
+        }, listo -> cerrarHoja(), "Cancelar", this::cerrarHoja);
+        abrirHoja(hoja);
+    }
+
+    @FXML
+    private void generarCodigo() {
+        Hoja hoja = new Hoja("Código de recuperación",
+                "Confirma tu contraseña para recibir un código nuevo. El anterior dejará de funcionar.");
+        var contrasena = hoja.secreto("contrasena", "Contraseña");
+        hoja.acciones("Generar código", () -> {
+            String c = contrasena.getText();
+            return () -> sesion.acceso().generarCodigo(sesion.autenticado(), c);
+        }, datos -> abrirHoja(PantallasAcceso.hojaCodigo(datos, listo -> cerrarHoja())), "Cancelar", this::cerrarHoja);
+        abrirHoja(hoja);
+    }
+
+    private boolean puede(Permiso permiso) {
+        return sesion.usuario().rol().puede(permiso);
+    }
+
+    private void permitir(Button opcion, Permiso permiso) {
+        opcion.setVisible(puede(permiso));
+        opcion.setManaged(puede(permiso));
+    }
+
     /** Abre el formulario; con null registra a un socio nuevo. */
     void abrirFormulario(Socio socio) {
-        var formulario = new FormularioSocioController(servicio, socio, guardado -> {
+        var formulario = new FormularioSocioController(sesion.socios(), socio, guardado -> {
             cerrarHoja();
             if (socio == null) {
                 busqueda.clear(); // Un filtro activo podría ocultar al socio recién registrado.
@@ -101,13 +180,22 @@ public class PrincipalController {
             cerrarHoja();
             socios.actualizar();
         });
-        capa.getChildren().setAll(Vistas.cargar("formulario-socio", formulario));
-        capa.setVisible(true);
-        marco.setDisable(true);
+        superponer(Vistas.cargar("formulario-socio", formulario));
         formulario.enfocar();
     }
 
-    private void cerrarHoja() {
+    void abrirHoja(Hoja hoja) {
+        superponer(hoja);
+        hoja.enfocar();
+    }
+
+    private void superponer(Parent vista) {
+        capa.getChildren().setAll(vista);
+        capa.setVisible(true);
+        marco.setDisable(true);
+    }
+
+    void cerrarHoja() {
         capa.getChildren().clear();
         capa.setVisible(false);
         marco.setDisable(false);
@@ -116,8 +204,9 @@ public class PrincipalController {
     private void mostrar(Parent vista, Button opcion, String titulo) {
         contenido.getChildren().setAll(vista);
         seccion.setText(titulo);
-        irInicio.pseudoClassStateChanged(ACTIVA, opcion == irInicio);
-        irSocios.pseudoClassStateChanged(ACTIVA, opcion == irSocios);
+        for (Button b : List.of(irInicio, irSocios, irEmpleados, irBitacora)) {
+            b.pseudoClassStateChanged(ACTIVA, b == opcion);
+        }
     }
 
     private static String leerVersion() {

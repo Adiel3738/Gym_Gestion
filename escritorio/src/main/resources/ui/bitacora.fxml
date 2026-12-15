@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+<VBox styleClass="contenido" xmlns:fx="http://javafx.com/fxml">
+    <Label text="Movimientos registrados" styleClass="titulo"/>
+    <VBox styleClass="tarjeta, tarjeta-tabla" VBox.vgrow="ALWAYS">
+        <TableView fx:id="tablaEventos" VBox.vgrow="ALWAYS">
+            <columnResizePolicy><TableView fx:constant="CONSTRAINED_RESIZE_POLICY_FLEX_LAST_COLUMN"/></columnResizePolicy>
+            <columns>
+                <TableColumn fx:id="colFecha" text="Fecha" minWidth="175" maxWidth="200" sortable="false" reorderable="false"/>
+                <TableColumn fx:id="colUsuario" text="Persona" minWidth="130" prefWidth="170" sortable="false" reorderable="false"/>
+                <TableColumn fx:id="colAccion" text="Acción" minWidth="170" prefWidth="190" sortable="false" reorderable="false"/>
+                <TableColumn fx:id="colDetalle" text="Detalle" minWidth="200" prefWidth="380" sortable="false" reorderable="false"/>
+            </columns>
+        </TableView>
+        <VBox spacing="8" styleClass="detalle-evento">
+            <Label fx:id="avisoBitacora" wrapText="true" styleClass="secundario"/>
+            <TextArea fx:id="detalleEvento" editable="false" wrapText="true" prefRowCount="2" minHeight="62" accessibleText="Detalle del movimiento"/>
+        </VBox>
+    </VBox>
+</VBox>

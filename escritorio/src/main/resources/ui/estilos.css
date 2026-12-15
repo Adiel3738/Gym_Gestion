@@ -30,13 +30,13 @@
 .marca { -fx-font-size: 16px; -fx-font-weight: bold; }
 .simbolo { -fx-background-color: linear-gradient(to bottom, #5a53ea, #3a34ae); -fx-background-radius: 10; -fx-min-width: 40; -fx-min-height: 40; }
 .simbolo .trazo { -fx-stroke: white; -fx-stroke-width: 2.2; }
-.button.opcion { -fx-background-color: transparent; -fx-alignment: center-left; -fx-graphic-text-gap: 14; -fx-padding: 9 14; -fx-font-size: 14.5px; -fx-background-radius: 9; }
+.button.opcion { -fx-background-color: transparent; -fx-alignment: center-left; -fx-graphic-text-gap: 14; -fx-padding: 7 14; -fx-font-size: 14.5px; -fx-background-radius: 9; }
 .button.opcion:hover { -fx-background-color: -suave-fuerte; }
 .button.opcion:focused { -fx-background-color: -foco, -menu; -fx-background-insets: 0, 2; -fx-background-radius: 9, 7; }
 .button.opcion:activa { -fx-background-color: -acento; -fx-background-insets: 0; -fx-background-radius: 9; -fx-text-fill: white; }
 .button.opcion:activa:focused { -fx-background-color: -foco, -acento; -fx-background-insets: 0, 2; -fx-background-radius: 9, 7; }
 .button.opcion:activa .trazo { -fx-stroke: white; }
-.opcion-futura { -fx-alignment: center-left; -fx-spacing: 12; -fx-padding: 9 10 9 14; }
+.opcion-futura { -fx-alignment: center-left; -fx-spacing: 12; -fx-padding: 7 10 7 14; }
 .opcion-futura .label {  -fx-text-fill: -gris; -fx-font-size: 14.5px; }
 .opcion-futura .trazo { -fx-stroke: -gris; }
 .opcion-futura .pronto { -fx-font-size: 11px; -fx-background-color: -suave-fuerte; -fx-background-radius: 8; -fx-padding: 2 7; }
@@ -49,7 +49,7 @@
 .perilla { -fx-background-color: white; -fx-background-radius: 9; -fx-min-width: 18; -fx-min-height: 18; -fx-max-width: 18; -fx-max-height: 18; }
 
 /* Barra superior */
-.barra { -fx-alignment: center-left; -fx-padding: 12 28; -fx-background-color: -fondo; -fx-border-color: transparent transparent -linea transparent; }
+.barra { -fx-alignment: center-left; -fx-spacing: 14; -fx-padding: 12 28; -fx-background-color: -fondo; -fx-border-color: transparent transparent -linea transparent; }
 .buscador { -fx-alignment: center-left; -fx-spacing: 6; -fx-pref-width: 410; -fx-padding: 2 8 2 12; -fx-background-color: -linea, -campo; -fx-background-insets: 0, 1; -fx-background-radius: 10, 9; }
 .buscador:focus-within { -fx-background-color: -foco, -campo; -fx-background-insets: -1, 1; -fx-background-radius: 11, 9; }
 .buscador .trazo { -fx-stroke: -gris; }
@@ -133,3 +133,23 @@
 .dialog-pane { -fx-pref-width: 460; -fx-background-color: -tarjeta; -fx-padding: 12; }
 .dialog-pane .header-panel, .dialog-pane .button-bar .container { -fx-background-color: -tarjeta; }
 .dialog-pane .header-panel .label { -fx-font-size: 17px; -fx-font-weight: bold; }
+.codigo { -fx-font-family: "Consolas"; -fx-font-size: 18px; -fx-alignment: center; }
+.detalle-evento { -fx-padding: 12 8 8 8; -fx-border-color: -linea transparent transparent transparent; }
+
+/* Menús desplegables */
+.menu-usuario { -fx-background-color: transparent; -fx-background-radius: 9; -fx-padding: 0; -fx-graphic-text-gap: 10; }
+.menu-usuario:hover, .menu-usuario:showing { -fx-background-color: -suave; }
+.menu-usuario:focused { -fx-background-color: -foco, -fondo; -fx-background-insets: 0, 2; }
+.menu-usuario > .label { -fx-padding: 4 4 4 6; -fx-font-weight: bold; -fx-text-fill: -texto; }
+.menu-usuario > .arrow-button { -fx-padding: 0 10 0 6; }
+.menu-usuario > .arrow-button > .arrow, .combo-box .arrow { -fx-background-color: -gris; }
+.context-menu { -fx-background-color: -linea, -tarjeta; -fx-background-insets: 0, 1; -fx-background-radius: 10, 9; -fx-padding: 6; }
+.context-menu .menu-item { -fx-background-radius: 7; -fx-padding: 7 12; }
+.context-menu .menu-item .label { -fx-text-fill: -texto; }
+.context-menu .menu-item:focused { -fx-background-color: -acento; }
+.context-menu .menu-item:focused .label { -fx-text-fill: white; }
+.combo-box { -fx-background-color: -linea, -campo; -fx-background-insets: 0, 1; -fx-background-radius: 9, 8; -fx-padding: 2; }
+.combo-box:focused { -fx-background-color: -foco, -acento, -campo; -fx-background-insets: -3, 0, 1; -fx-background-radius: 12, 9, 8; }
+.combo-box .list-cell { -fx-text-fill: -texto; -fx-background-color: transparent; -fx-padding: 7 10; }
+.combo-box-popup .list-view { -fx-background-color: -linea, -tarjeta; -fx-background-insets: 0, 1; -fx-background-radius: 9, 8; -fx-padding: 5; }
+.combo-box-popup .list-cell:filled:hover, .combo-box-popup .list-cell:filled:selected { -fx-background-color: -suave; -fx-background-radius: 6; }

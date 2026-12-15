@@ -8,13 +8,13 @@ import mx.gestiongym.dominio.Socio;
 public interface SocioRepositorio {
 
     /** Registra al socio y le asigna el siguiente número de su gimnasio. */
-    Socio crear(String idNegocio, DatosSocio datos);
+    Socio crear(String idNegocio, DatosSocio datos, Movimiento movimiento);
 
     /** Devuelve false si el socio no existe en ese gimnasio o cambió desde que se leyó. */
-    boolean actualizar(String idNegocio, Socio leido, DatosSocio datos);
+    boolean actualizar(String idNegocio, Socio leido, DatosSocio datos, Movimiento movimiento);
 
     /** Devuelve false si el socio no existe en ese gimnasio o cambió desde que se leyó. */
-    boolean cambiarEstado(String idNegocio, Socio leido, boolean activo);
+    boolean cambiarEstado(String idNegocio, Socio leido, boolean activo, Movimiento movimiento);
 
     /** Busca por nombre, número exacto o parte del teléfono. */
     List<Socio> buscar(String idNegocio, String texto, boolean incluirInactivos, int limite);

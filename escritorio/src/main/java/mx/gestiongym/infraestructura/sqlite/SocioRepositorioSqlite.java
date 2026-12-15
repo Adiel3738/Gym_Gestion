@@ -9,6 +9,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.UUID;
 import mx.gestiongym.aplicacion.DatosException;
+import mx.gestiongym.aplicacion.Movimiento;
 import mx.gestiongym.aplicacion.ResumenSocios;
 import mx.gestiongym.aplicacion.SocioRepositorio;
 import mx.gestiongym.dominio.DatosSocio;
@@ -26,7 +27,7 @@ public class SocioRepositorioSqlite implements SocioRepositorio {
     }
 
     @Override
-    public Socio crear(String idNegocio, DatosSocio d) {
+    public Socio crear(String idNegocio, DatosSocio d, Movimiento movimiento) {
         // El número se calcula dentro del mismo INSERT para que dos altas no lo repitan.
         String sql = """
                 INSERT INTO socios (id_socio, id_negocio, numero, nombre, telefono, correo, observaciones,
@@ -35,7 +36,7 @@ public class SocioRepositorioSqlite implements SocioRepositorio {
                 FROM socios WHERE id_negocio = ?
                 """;
         String id = UUID.randomUUID().toString();
-        try (var c = base.conectar()) {
+        return base.enTransaccion(c -> {
             try (var s = c.prepareStatement(sql)) {
                 s.setString(1, id);
                 s.setString(2, idNegocio);
@@ -49,6 +50,7 @@ public class SocioRepositorioSqlite implements SocioRepositorio {
                 s.setString(10, idNegocio);
                 s.executeUpdate();
             }
+            BitacoraRepositorioSqlite.anotar(c, idNegocio, id, movimiento);
             try (var s = c.prepareStatement("SELECT " + COLUMNAS + " FROM socios WHERE id_socio = ?")) {
                 s.setString(1, id);
                 try (var r = s.executeQuery()) {
@@ -56,47 +58,52 @@ public class SocioRepositorioSqlite implements SocioRepositorio {
                     return leer(r);
                 }
             }
-        } catch (SQLException e) {
-            throw new DatosException(e);
-        }
+        });
     }
 
     @Override
-    public boolean actualizar(String idNegocio, Socio leido, DatosSocio d) {
+    public boolean actualizar(String idNegocio, Socio leido, DatosSocio d, Movimiento movimiento) {
         String sql = """
                 UPDATE socios SET nombre = ?, telefono = ?, correo = ?, observaciones = ?,
                                   nombre_busqueda = ?, telefono_busqueda = ?, version = version + 1
                 WHERE id_socio = ? AND id_negocio = ? AND version = ?
                 """;
-        try (var c = base.conectar(); var s = c.prepareStatement(sql)) {
-            s.setString(1, d.nombre());
-            s.setString(2, d.telefono());
-            s.setString(3, d.correo());
-            s.setString(4, d.observaciones());
-            s.setString(5, normalizar(d.nombre()));
-            s.setString(6, soloDigitos(d.telefono()));
-            s.setString(7, leido.id());
-            s.setString(8, idNegocio);
-            s.setInt(9, leido.version());
-            return s.executeUpdate() == 1;
-        } catch (SQLException e) {
-            throw new DatosException(e);
-        }
+        return base.enTransaccion(c -> {
+            try (var s = c.prepareStatement(sql)) {
+                s.setString(1, d.nombre());
+                s.setString(2, d.telefono());
+                s.setString(3, d.correo());
+                s.setString(4, d.observaciones());
+                s.setString(5, normalizar(d.nombre()));
+                s.setString(6, soloDigitos(d.telefono()));
+                s.setString(7, leido.id());
+                s.setString(8, idNegocio);
+                s.setInt(9, leido.version());
+                if (s.executeUpdate() == 0) {
+                    return false;
+                }
+            }
+            BitacoraRepositorioSqlite.anotar(c, idNegocio, leido.id(), movimiento);
+            return true;
+        });
     }
 
     @Override
-    public boolean cambiarEstado(String idNegocio, Socio leido, boolean activo) {
-        try (var c = base.conectar();
-             var s = c.prepareStatement("UPDATE socios SET activo = ?, version = version + 1 "
-                     + "WHERE id_socio = ? AND id_negocio = ? AND version = ?")) {
-            s.setInt(1, activo ? 1 : 0);
-            s.setString(2, leido.id());
-            s.setString(3, idNegocio);
-            s.setInt(4, leido.version());
-            return s.executeUpdate() == 1;
-        } catch (SQLException e) {
-            throw new DatosException(e);
-        }
+    public boolean cambiarEstado(String idNegocio, Socio leido, boolean activo, Movimiento movimiento) {
+        return base.enTransaccion(c -> {
+            try (var s = c.prepareStatement("UPDATE socios SET activo = ?, version = version + 1 "
+                    + "WHERE id_socio = ? AND id_negocio = ? AND version = ?")) {
+                s.setInt(1, activo ? 1 : 0);
+                s.setString(2, leido.id());
+                s.setString(3, idNegocio);
+                s.setInt(4, leido.version());
+                if (s.executeUpdate() == 0) {
+                    return false;
+                }
+            }
+            BitacoraRepositorioSqlite.anotar(c, idNegocio, leido.id(), movimiento);
+            return true;
+        });
     }
 
     @Override

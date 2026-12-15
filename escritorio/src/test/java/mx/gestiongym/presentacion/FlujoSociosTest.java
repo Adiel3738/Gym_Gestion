@@ -11,6 +11,7 @@ import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
+import javafx.scene.control.MenuButton;
 import javafx.scene.control.TableView;
 import javafx.scene.control.TextInputControl;
 import mx.gestiongym.Composicion;
@@ -36,6 +37,17 @@ class FlujoSociosTest {
         esperar(() -> !texto("#error").isEmpty());
         escribir("#nombre", "Gym Prueba");
         pulsar("#continuar");
+        esperar(() -> nodo("#repetida") != null);
+        escribir("#nombreCuenta", "Laura Díaz");
+        escribir("#acceso", "laura");
+        escribir("#contrasena", "gimnasio-2026");
+        escribir("#repetida", "otra-cosa-2026");
+        pulsar("#guardarHoja");
+        esperar(() -> texto("#errorHoja").contains("no coinciden"));
+        escribir("#repetida", "gimnasio-2026");
+        pulsar("#guardarHoja");
+        esperar(() -> nodo("#codigo") != null);
+        pulsar("#guardarHoja");
         esperar(() -> nodo("#sociosActivos") != null && texto("#sociosActivos").equals("0"));
         assertTrue(enVentana(() -> texto("#resumen")).contains("Gym Prueba"));
 
@@ -62,6 +74,41 @@ class FlujoSociosTest {
         esperar(() -> tabla().getItems().isEmpty());
         escribir("#busqueda", "maria");
         esperar(() -> tabla().getItems().size() == 1);
+
+        pulsar("#irEmpleados");
+        esperar(() -> nodo("#nuevaCuenta") != null);
+        pulsar("#nuevaCuenta");
+        escribir("#nombreCuenta", "Pedro Ruiz");
+        escribir("#acceso", "pedro");
+        escribir("#contrasena", "recepcion-77");
+        escribir("#repetida", "recepcion-77");
+        pulsar("#guardarHoja");
+        esperar(() -> ((TableView<?>) nodo("#tablaUsuarios")).getItems().size() == 2);
+        pulsar("#irBitacora");
+        esperar(() -> nodo("#tablaEventos") != null && ((TableView<?>) nodo("#tablaEventos")).getItems().size() == 4);
+
+        // El empleado no ve las opciones del administrador.
+        enVentana(() -> { ((MenuButton) nodo("#menuUsuario")).getItems().getLast().fire(); return null; });
+        esperar(() -> nodo("#olvido") != null);
+        escribir("#acceso", "pedro");
+        escribir("#contrasena", "recepcion-77");
+        pulsar("#guardarHoja");
+        esperar(() -> nodo("#irSocios") != null);
+        assertFalse(enVentana(() -> nodo("#irEmpleados").isVisible() || nodo("#irBitacora").isVisible()));
+        pulsar("#irSocios");
+        esperar(() -> tabla() != null && tabla().getItems().size() == 1);
+        assertFalse(enVentana(() -> nodo("#estado").isVisible()));
+
+        // Si le quitan el acceso con la sesión abierta, se cierra y no queda nada cargado.
+        var servicios = Composicion.abrir(carpeta);
+        var negocio = servicios.negocios().actual().orElseThrow();
+        var laura = servicios.accesoDe().apply(negocio).entrar("laura", "gimnasio-2026");
+        var cuentas = servicios.sesionDe().apply(negocio, laura).usuarios();
+        cuentas.cambiarEstado(cuentas.listar().stream().filter(u -> u.acceso().equals("pedro")).findFirst()
+                .orElseThrow(), false);
+        pulsar("#irSocios");
+        esperar(() -> nodo("#olvido") != null);
+        assertNull(enVentana(this::tabla));
     }
 
     private Node nodo(String id) {

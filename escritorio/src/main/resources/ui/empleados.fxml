@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+<?import mx.gestiongym.presentacion.Icono?>
+<VBox styleClass="contenido" xmlns:fx="http://javafx.com/fxml">
+    <HBox styleClass="fila">
+        <Label text="Cuentas del gimnasio" styleClass="titulo"/>
+        <Region HBox.hgrow="ALWAYS"/>
+        <Button fx:id="nuevaCuenta" text="Nueva cuenta" onAction="#nuevaCuenta" styleClass="principal"><graphic><Icono nombre="socio-nuevo"/></graphic></Button>
+    </HBox>
+    <VBox styleClass="tarjeta, tarjeta-tabla" VBox.vgrow="ALWAYS">
+        <TableView fx:id="tablaUsuarios" VBox.vgrow="ALWAYS">
+            <columnResizePolicy><TableView fx:constant="CONSTRAINED_RESIZE_POLICY_FLEX_LAST_COLUMN"/></columnResizePolicy>
+            <columns>
+                <TableColumn fx:id="colNombre" text="Nombre" minWidth="200" prefWidth="320" sortable="false" reorderable="false"/>
+                <TableColumn fx:id="colAcceso" text="Usuario" minWidth="130" prefWidth="180" sortable="false" reorderable="false"/>
+                <TableColumn fx:id="colRol" text="Rol" minWidth="130" prefWidth="150" sortable="false" reorderable="false"/>
+                <TableColumn fx:id="colEstado" text="Estado" minWidth="110" maxWidth="140" sortable="false" reorderable="false"/>
+            </columns>
+        </TableView>
+        <HBox styleClass="pie-tabla">
+            <Label fx:id="mensajeUsuarios" wrapText="true"/>
+            <Region HBox.hgrow="ALWAYS"/>
+            <Button fx:id="editarCuenta" text="Editar" minWidth="-Infinity" onAction="#editar"/>
+            <Button fx:id="restablecer" text="Restablecer contraseña" minWidth="-Infinity" onAction="#restablecerContrasena"/>
+            <Button fx:id="estadoCuenta" minWidth="-Infinity" onAction="#cambiarEstado"/>
+        </HBox>
+    </VBox>
+</VBox>

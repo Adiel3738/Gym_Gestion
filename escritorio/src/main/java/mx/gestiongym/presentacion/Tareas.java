@@ -5,6 +5,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.function.Consumer;
 import javafx.concurrent.Task;
+import mx.gestiongym.dominio.AccesoDenegadoException;
 import mx.gestiongym.dominio.ValidacionException;
 
 /** Ejecuta las operaciones de datos en orden y fuera del hilo de la ventana. */
@@ -13,7 +14,15 @@ public final class Tareas {
     private static final ExecutorService HILO =
             Executors.newSingleThreadExecutor(r -> new Thread(r, "datos"));
 
+    // Solo se usa desde el hilo de la ventana.
+    private static Consumer<String> alPerderAcceso;
+
     private Tareas() {
+    }
+
+    /** Qué hacer si a la persona le quitan el permiso con la sesión abierta; null si nadie ha entrado. */
+    static void siPierdeAcceso(Consumer<String> accion) {
+        alPerderAcceso = accion;
     }
 
     public static <T> void ejecutar(Callable<T> trabajo, Consumer<T> alTerminar, Consumer<String> alFallar) {
@@ -26,7 +35,11 @@ public final class Tareas {
         tarea.setOnSucceeded(e -> alTerminar.accept(tarea.getValue()));
         tarea.setOnFailed(e -> {
             Throwable error = tarea.getException();
-            if (error instanceof ValidacionException) {
+            Consumer<String> salida = alPerderAcceso;
+            if (error instanceof AccesoDenegadoException && salida != null) {
+                alPerderAcceso = null;
+                salida.accept(error.getMessage());
+            } else if (error instanceof ValidacionException) {
                 alFallar.accept(error.getMessage());
             } else {
                 System.getLogger("gestiongym").log(System.Logger.Level.ERROR, "Error en una operación", error);

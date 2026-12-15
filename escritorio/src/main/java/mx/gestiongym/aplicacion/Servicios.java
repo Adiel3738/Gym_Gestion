@@ -7,10 +7,14 @@ import mx.gestiongym.dominio.Usuario;
 
 /** Lo que las pantallas pueden usar del sistema. */
 public record Servicios(NegocioServicio negocios, Function<Negocio, AccesoServicio> accesoDe,
-                        BiFunction<Negocio, Usuario, DeSesion> sesionDe) {
+                        BiFunction<Negocio, Autenticado, DeSesion> sesionDe) {
 
     /** Servicios disponibles después de iniciar sesión. */
-    public record DeSesion(Usuario usuario, AccesoServicio acceso, SocioServicio socios,
+    public record DeSesion(Autenticado autenticado, AccesoServicio acceso, SocioServicio socios,
                            UsuarioServicio usuarios, BitacoraServicio bitacora) {
+
+        public Usuario usuario() {
+            return autenticado.usuario();
+        }
     }
 }

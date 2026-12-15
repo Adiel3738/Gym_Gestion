@@ -12,6 +12,7 @@ import java.time.ZoneId;
 import java.time.ZoneOffset;
 import java.util.List;
 import mx.gestiongym.Composicion;
+import mx.gestiongym.dominio.AccesoDenegadoException;
 import mx.gestiongym.dominio.DatosSocio;
 import mx.gestiongym.dominio.DatosUsuario;
 import mx.gestiongym.dominio.Negocio;
@@ -45,20 +46,53 @@ class UsuariosTest {
     private Negocio negocio;
     private AccesoServicio acceso;
     private PrimerAcceso inicial;
+    private Usuario laura;
     private Servicios.DeSesion admin;
 
     @BeforeEach
     void preparar() throws Exception {
         servicios = Composicion.abrir(carpeta);
         negocio = servicios.negocios().crear("Gym");
-        acceso = new AccesoServicio(new UsuarioRepositorioSqlite(new BaseDatos(carpeta)), new CifradorArgon2(),
-                reloj, negocio.id());
+        acceso = accesoCon(new CifradorArgon2());
         inicial = acceso.crearAdministrador("Laura", "Laura", CLAVE, CLAVE);
-        admin = sesion(inicial.usuario());
+        laura = inicial.autenticado().usuario();
+        admin = sesion(inicial.autenticado());
+    }
+
+    private Servicios.DeSesion sesion(Autenticado quien) {
+        return servicios.sesionDe().apply(negocio, quien);
     }
 
     private Servicios.DeSesion sesion(Usuario usuario) {
-        return servicios.sesionDe().apply(negocio, usuario);
+        return sesion(acceso.entrar(usuario.acceso(), CLAVE));
+    }
+
+    private AccesoServicio accesoCon(Cifrador cifrador) {
+        return new AccesoServicio(new UsuarioRepositorioSqlite(abrirBase()), cifrador, reloj, negocio.id());
+    }
+
+    /** Ejecuta algo una sola vez justo antes de cifrar o comparar, como si otra ventana se adelantara. */
+    private static class CifradorInterrumpido extends CifradorArgon2 {
+        private Runnable antesDeCifrar;
+        private Runnable antesDeComparar;
+
+        @Override public String cifrar(String secreto) {
+            Runnable r = antesDeCifrar;
+            antesDeCifrar = null;
+            if (r != null) {
+                r.run();
+            }
+            return super.cifrar(secreto);
+        }
+
+        @Override public boolean coincide(String secreto, String hash) {
+            Runnable r = antesDeComparar;
+            antesDeComparar = null;
+            if (r != null) {
+                r.run();
+            }
+            return super.coincide(secreto, hash);
+        }
     }
 
     private Usuario empleado(String usuario) {
@@ -82,7 +116,7 @@ class UsuariosTest {
 
     @Test
     void entraSinImportarMayusculasDelUsuarioYNoGuardaLaContrasena() throws Exception {
-        assertEquals("Laura", acceso.entrar(" LAURA ", CLAVE).nombre());
+        assertEquals("Laura", acceso.entrar(" LAURA ", CLAVE).usuario().nombre());
         String porClave = rechaza(() -> acceso.entrar("laura", "equivocada"));
         assertEquals(porClave, rechaza(() -> acceso.entrar("no-existe", CLAVE)), "no debe revelar qué cuentas existen");
         try (var archivos = Files.list(carpeta)) {
@@ -136,7 +170,7 @@ class UsuariosTest {
         rechaza(() -> s.usuarios().listar());
         rechaza(() -> s.usuarios().crear(new DatosUsuario("Otro", "otro", Rol.ADMINISTRADOR), CLAVE, CLAVE));
         rechaza(() -> s.usuarios().editar(pedro, "Pedro", Rol.ADMINISTRADOR));
-        rechaza(() -> s.usuarios().restablecer(inicial.usuario(), CLAVE, CLAVE));
+        rechaza(() -> s.usuarios().restablecer(laura, CLAVE, CLAVE));
         rechaza(() -> s.bitacora().recientes());
         assertTrue(s.socios().buscar("ana", false).getFirst().activo());
     }
@@ -152,16 +186,20 @@ class UsuariosTest {
     }
 
     @Test
-    void siempreQuedaUnAdministradorActivo() {
-        Usuario laura = inicial.usuario();
+    void siempreQuedaUnAdministradorQuePuedeRecuperarSuCuenta() {
         rechaza(() -> admin.usuarios().cambiarEstado(laura, false));
         rechaza(() -> admin.usuarios().editar(laura, "Laura", Rol.EMPLEADO));
         // Aun sin pasar por las reglas de la aplicación, la base lo impide.
         var repositorio = new UsuarioRepositorioSqlite(abrirBase());
         assertFalse(repositorio.actualizar(negocio.id(), laura, "Laura", Rol.EMPLEADO, true,
-                new Movimiento(laura.id(), "x", "x")));
-        Usuario segundo = admin.usuarios().crear(new DatosUsuario("Sara", "sara", Rol.ADMINISTRADOR), CLAVE, CLAVE);
-        sesion(segundo).usuarios().cambiarEstado(laura, false);
+                new Movimiento(laura.id(), null, "x", "x")));
+        admin.usuarios().crear(new DatosUsuario("Sara", "sara", Rol.ADMINISTRADOR), CLAVE, CLAVE);
+        Autenticado sara = acceso.entrar("sara", CLAVE);
+        rechaza(() -> sesion(sara).usuarios().cambiarEstado(laura, false)); // Sara aún no tiene código.
+        rechaza(() -> acceso.generarCodigo(sara, "incorrecta"));
+        String codigo = acceso.generarCodigo(sara, CLAVE).codigoRecuperacion();
+        sesion(sara).usuarios().cambiarEstado(laura, false);
+        assertNotNull(acceso.recuperar("sara", codigo, "nueva-clave-1", "nueva-clave-1"));
         rechaza(() -> admin.usuarios().listar());
     }
 
@@ -175,11 +213,13 @@ class UsuariosTest {
         rechaza(() -> empleado("PEDRO"));
         rechaza(() -> admin.usuarios().crear(new DatosUsuario("Eva", "eva", Rol.EMPLEADO), "corta", "corta"));
         rechaza(() -> new DatosUsuario("Eva", "con espacio", Rol.EMPLEADO));
-        admin.usuarios().restablecer(pedro, "temporal-99", "temporal-99");
+        admin.usuarios().restablecer(leer(pedro), "temporal-99", "temporal-99");
         assertNotNull(acceso.entrar("pedro", "temporal-99"));
-        rechaza(() -> acceso.cambiarPropia(pedro, "incorrecta", "personal-88", "personal-88"));
-        acceso.cambiarPropia(pedro, "temporal-99", "personal-88", "personal-88");
+        Autenticado sesionPedro = acceso.entrar("pedro", "temporal-99");
+        rechaza(() -> acceso.cambiarPropia(sesionPedro, "incorrecta", "personal-88", "personal-88"));
+        acceso.cambiarPropia(sesionPedro, "temporal-99", "personal-88", "personal-88");
         assertNotNull(acceso.entrar("pedro", "personal-88"));
+        assertNotNull(acceso.entrar("laura", CLAVE), "cambiar la propia no toca otras cuentas");
         rechaza(() -> admin.usuarios().editar(pedro, "Dato viejo", Rol.EMPLEADO));
         admin.usuarios().editar(leer(pedro), "Pedro Ruiz", Rol.EMPLEADO);
         assertEquals("Pedro Ruiz", leer(pedro).nombre());
@@ -201,6 +241,48 @@ class UsuariosTest {
             assertThrows(SQLException.class, () -> q.executeUpdate("DELETE FROM auditoria"));
             assertThrows(SQLException.class, () -> q.executeUpdate("UPDATE auditoria SET accion = 'x'"));
         }
+    }
+
+    @Test
+    void dosRecuperacionesConElMismoCodigoSoloCompletanUna() {
+        var cifrador = new CifradorInterrumpido();
+        var lenta = accesoCon(cifrador);
+        String codigo = inicial.codigoRecuperacion();
+        cifrador.antesDeCifrar = () -> acceso.recuperar("laura", codigo, "la-primera-1", "la-primera-1");
+        rechaza(() -> lenta.recuperar("laura", codigo, "la-segunda-2", "la-segunda-2"));
+        assertNotNull(acceso.entrar("laura", "la-primera-1"));
+        assertEquals(1, admin.bitacora().recientes().stream()
+                .filter(e -> e.accion().equals("Contraseña recuperada")).count());
+    }
+
+    @Test
+    void retirarElPermisoAMediasImpideGuardar() {
+        admin.usuarios().crear(new DatosUsuario("Sara", "sara", Rol.ADMINISTRADOR), CLAVE, CLAVE);
+        var repositorio = new UsuarioRepositorioSqlite(abrirBase());
+        Usuario sara = acceso.entrar("sara", CLAVE).usuario();
+        var cifrador = new CifradorInterrumpido();
+        var deSara = new UsuarioServicio(repositorio, cifrador, new Sesion(repositorio, negocio.id(), sara.id()));
+        cifrador.antesDeCifrar = () -> admin.usuarios().editar(sara, "Sara", Rol.EMPLEADO);
+        assertThrows(AccesoDenegadoException.class,
+                () -> deSara.crear(new DatosUsuario("Espía", "espia", Rol.ADMINISTRADOR), CLAVE, CLAVE));
+        assertEquals(2, admin.usuarios().listar().size());
+        assertEquals("Cuenta editada", admin.bitacora().recientes().getFirst().accion());
+    }
+
+    @Test
+    void unIntentoSimultaneoNoQuitaElBloqueo() {
+        for (String tardia : List.of("equivocada", CLAVE)) {
+            for (int i = 0; i < 4; i++) {
+                rechaza(() -> acceso.entrar("laura", "equivocada"));
+            }
+            var cifrador = new CifradorInterrumpido();
+            var lento = accesoCon(cifrador);
+            cifrador.antesDeComparar = () -> rechaza(() -> acceso.entrar("laura", "equivocada"));
+            rechaza(() -> lento.entrar("laura", tardia));
+            assertTrue(rechaza(() -> acceso.entrar("laura", CLAVE)).contains("Espera"));
+            reloj.ahora = reloj.ahora.plus(Duration.ofSeconds(61));
+        }
+        assertNotNull(acceso.entrar("laura", CLAVE));
     }
 
     @Test

@@ -11,7 +11,14 @@
 - Contraseñas y códigos de recuperación se guardan con Argon2id, nunca legibles.
 - Cinco intentos fallidos bloquean la cuenta un minuto.
 - El primer administrador recibe un código de recuperación de un solo uso.
-- Siempre queda al menos un administrador activo.
+- Siempre queda al menos un administrador activo con código de recuperación. Cada administrador genera el suyo en su menú.
+- El permiso se revisa otra vez dentro de la transacción que guarda el cambio.
+- Si alguien pierde el acceso con la sesión abierta, vuelve a la pantalla de entrada y se descarta lo cargado.
 - Cada cambio y su renglón en la bitácora se guardan en la misma transacción.
 
-Límite conocido: la base aún no está cifrada. Quien controle Windows puede copiarla o modificarla por fuera.
+## Límites conocidos
+
+La primera vez que se abre esta versión, quien esté frente al equipo crea la cuenta de administrador. El dueño debe
+hacerlo personalmente al instalar o actualizar. Se cerrará con la activación de licencia.
+
+La base aún no está cifrada. Quien controle Windows puede copiarla o modificarla por fuera.

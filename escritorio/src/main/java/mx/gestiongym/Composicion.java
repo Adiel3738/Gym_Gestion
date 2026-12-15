@@ -35,9 +35,9 @@ public final class Composicion {
         var cifrador = new CifradorArgon2();
         Function<Negocio, AccesoServicio> accesoDe =
                 negocio -> new AccesoServicio(usuarios, cifrador, Clock.systemUTC(), negocio.id());
-        return new Servicios(new NegocioServicio(new NegocioRepositorioSqlite(base)), accesoDe, (negocio, usuario) -> {
-            var sesion = new Sesion(usuarios, negocio.id(), usuario.id());
-            return new Servicios.DeSesion(usuario, accesoDe.apply(negocio), new SocioServicio(socios, sesion),
+        return new Servicios(new NegocioServicio(new NegocioRepositorioSqlite(base)), accesoDe, (negocio, autenticado) -> {
+            var sesion = new Sesion(usuarios, negocio.id(), autenticado.usuario().id());
+            return new Servicios.DeSesion(autenticado, accesoDe.apply(negocio), new SocioServicio(socios, sesion),
                     new UsuarioServicio(usuarios, cifrador, sesion), new BitacoraServicio(bitacora, sesion));
         });
     }

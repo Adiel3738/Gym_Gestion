@@ -31,7 +31,8 @@ public class UsuarioServicio {
         AccesoServicio.validarNueva(contrasena, repetida, datos.acceso());
         Usuario nuevo = new Usuario(UUID.randomUUID().toString(), datos.nombre(), datos.acceso(), datos.rol(), true, 1);
         if (!usuarios.crear(sesion.idNegocio(), nuevo, cifrador.cifrar(contrasena),
-                new Movimiento(actor.id(), "Cuenta creada", nuevo.nombre() + " (" + nuevo.rol() + ")"))) {
+                new Movimiento(actor.id(), Permiso.GESTIONAR_USUARIOS,
+                        "Cuenta creada", nuevo.nombre() + " (" + nuevo.rol() + ")"))) {
             throw new ValidacionException("Ese usuario ya existe. Elige otro.");
         }
         return nuevo;
@@ -47,7 +48,8 @@ public class UsuarioServicio {
                 .agregar("rol", leido.rol(), rol).texto();
         if (!detalle.isEmpty()) {
             guardar(leido, datos.nombre(), rol, leido.activo(),
-                    new Movimiento(actor.id(), "Cuenta editada", leido.nombre() + ": " + detalle));
+                    new Movimiento(actor.id(), Permiso.GESTIONAR_USUARIOS,
+                        "Cuenta editada", leido.nombre() + ": " + detalle));
         }
     }
 
@@ -56,8 +58,8 @@ public class UsuarioServicio {
         if (actor.id().equals(leido.id())) {
             throw new ValidacionException("No puedes desactivar tu propia cuenta.");
         }
-        guardar(leido, leido.nombre(), leido.rol(), activo, new Movimiento(actor.id(),
-                activo ? "Cuenta reactivada" : "Cuenta desactivada", leido.nombre()));
+        guardar(leido, leido.nombre(), leido.rol(), activo, new Movimiento(actor.id(), Permiso.GESTIONAR_USUARIOS,
+                        activo ? "Cuenta reactivada" : "Cuenta desactivada", leido.nombre()));
     }
 
     public void restablecer(Usuario usuario, String contrasena, String repetida) {
@@ -66,14 +68,16 @@ public class UsuarioServicio {
             throw new ValidacionException("Para tu propia cuenta usa «Cambiar contraseña» en el menú superior.");
         }
         AccesoServicio.validarNueva(contrasena, repetida, usuario.acceso());
-        usuarios.cambiarContrasena(sesion.idNegocio(), usuario.id(), cifrador.cifrar(contrasena), null,
-                new Movimiento(actor.id(), "Contraseña restablecida", usuario.nombre()));
+        if (!usuarios.cambiarContrasena(sesion.idNegocio(), usuario, cifrador.cifrar(contrasena), null,
+                new Movimiento(actor.id(), Permiso.GESTIONAR_USUARIOS, "Contraseña restablecida", usuario.nombre()))) {
+            throw new ValidacionException("La cuenta cambió mientras la editabas. No se guardó nada.");
+        }
     }
 
     private void guardar(Usuario leido, String nombre, Rol rol, boolean activo, Movimiento movimiento) {
         if (!usuarios.actualizar(sesion.idNegocio(), leido, nombre, rol, activo, movimiento)) {
-            throw new ValidacionException("La cuenta cambió mientras la editabas o es el único administrador activo. "
-                    + "No se guardó nada.");
+            throw new ValidacionException("No se guardó nada. La cuenta cambió mientras la editabas, o no quedaría "
+                    + "otro administrador activo con código de recuperación. Genera el tuyo en el menú superior.");
         }
     }
 }

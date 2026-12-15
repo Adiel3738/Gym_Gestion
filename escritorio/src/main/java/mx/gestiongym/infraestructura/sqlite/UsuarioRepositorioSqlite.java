@@ -18,6 +18,10 @@ public class UsuarioRepositorioSqlite implements UsuarioRepositorio {
 
     private static final String COLUMNAS = "id_usuario, nombre, acceso, rol, activo, version";
 
+    // Un bloqueo más lejano que la pausa normal indica que se atrasó el reloj, así que no cuenta.
+    private static final String SIN_BLOQUEO =
+            " (bloqueado_hasta_utc IS NULL OR bloqueado_hasta_utc <= ? OR bloqueado_hasta_utc > ?)";
+
     private final BaseDatos base;
 
     public UsuarioRepositorioSqlite(BaseDatos base) {
@@ -78,30 +82,33 @@ public class UsuarioRepositorioSqlite implements UsuarioRepositorio {
     }
 
     @Override
-    public void registrarFallo(String idUsuario, int limite, Instant bloquearHasta) {
+    public void registrarFallo(String idUsuario, int limite, Instant ahora, Instant bloquearHasta) {
         base.enTransaccion(c -> {
             try (var s = c.prepareStatement("""
                     UPDATE usuarios SET
                         bloqueado_hasta_utc = CASE WHEN intentos_fallidos + 1 >= ? THEN ? END,
                         intentos_fallidos = CASE WHEN intentos_fallidos + 1 >= ? THEN 0 ELSE intentos_fallidos + 1 END
-                    WHERE id_usuario = ?
-                    """)) {
+                    WHERE id_usuario = ? AND""" + SIN_BLOQUEO)) {
                 s.setInt(1, limite);
                 s.setString(2, bloquearHasta.toString());
                 s.setInt(3, limite);
                 s.setString(4, idUsuario);
+                s.setString(5, ahora.toString());
+                s.setString(6, bloquearHasta.toString());
                 return s.executeUpdate();
             }
         });
     }
 
     @Override
-    public void limpiarFallos(String idUsuario) {
-        base.enTransaccion(c -> {
+    public boolean limpiarFallos(String idUsuario, Instant ahora, Instant bloqueoMaximo) {
+        return base.enTransaccion(c -> {
             try (var s = c.prepareStatement("UPDATE usuarios SET intentos_fallidos = 0, bloqueado_hasta_utc = NULL "
-                    + "WHERE id_usuario = ?")) {
+                    + "WHERE id_usuario = ? AND" + SIN_BLOQUEO)) {
                 s.setString(1, idUsuario);
-                return s.executeUpdate();
+                s.setString(2, ahora.toString());
+                s.setString(3, bloqueoMaximo.toString());
+                return s.executeUpdate() == 1;
             }
         });
     }
@@ -146,12 +153,13 @@ public class UsuarioRepositorioSqlite implements UsuarioRepositorio {
     public boolean actualizar(String idNegocio, Usuario leido, String nombre, Rol rol, boolean activo,
                               Movimiento movimiento) {
         return base.enTransaccion(c -> {
-            // La última condición impide dejar al gimnasio sin un administrador activo.
+            // La última condición impide dejar al gimnasio sin un administrador que pueda recuperar su acceso.
             try (var s = c.prepareStatement("""
                     UPDATE usuarios SET nombre = ?, rol = ?, activo = ?, version = version + 1
                     WHERE id_usuario = ? AND id_negocio = ? AND version = ?
                       AND (? OR EXISTS (SELECT 1 FROM usuarios o WHERE o.id_negocio = ? AND o.id_usuario <> ?
-                                        AND o.rol = 'ADMINISTRADOR' AND o.activo = 1))
+                                        AND o.rol = 'ADMINISTRADOR' AND o.activo = 1
+                                        AND o.hash_recuperacion IS NOT NULL))
                     """)) {
                 s.setString(1, nombre);
                 s.setString(2, rol.name());
@@ -168,22 +176,21 @@ public class UsuarioRepositorioSqlite implements UsuarioRepositorio {
     }
 
     @Override
-    public void cambiarContrasena(String idNegocio, String idUsuario, String hash, String hashRecuperacion,
-                                  Movimiento movimiento) {
-        base.enTransaccion(c -> {
+    public boolean cambiarContrasena(String idNegocio, Usuario leido, String hash, String hashRecuperacion,
+                                     Movimiento movimiento) {
+        return base.enTransaccion(c -> {
             try (var s = c.prepareStatement("""
-                    UPDATE usuarios SET hash_contrasena = ?, hash_recuperacion = COALESCE(?, hash_recuperacion),
+                    UPDATE usuarios SET hash_contrasena = COALESCE(?, hash_contrasena),
+                                        hash_recuperacion = COALESCE(?, hash_recuperacion),
                                         intentos_fallidos = 0, bloqueado_hasta_utc = NULL, version = version + 1
-                    WHERE id_usuario = ? AND id_negocio = ?
+                    WHERE id_usuario = ? AND id_negocio = ? AND version = ?
                     """)) {
                 s.setString(1, hash);
                 s.setString(2, hashRecuperacion);
-                s.setString(3, idUsuario);
+                s.setString(3, leido.id());
                 s.setString(4, idNegocio);
-                if (!anotarSiCambio(c, s.executeUpdate(), idNegocio, idUsuario, movimiento)) {
-                    throw new SQLException("No existe la cuenta cuya contraseña se quería cambiar");
-                }
-                return true;
+                s.setInt(5, leido.version());
+                return anotarSiCambio(c, s.executeUpdate(), idNegocio, leido.id(), movimiento);
             }
         });
     }

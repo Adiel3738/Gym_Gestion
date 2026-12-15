@@ -5,9 +5,9 @@ import java.util.concurrent.Callable;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.scene.control.Label;
+import mx.gestiongym.aplicacion.Autenticado;
 import mx.gestiongym.aplicacion.Servicios;
 import mx.gestiongym.dominio.Negocio;
-import mx.gestiongym.dominio.Usuario;
 
 /** Decide si se muestra la configuración inicial o la pantalla principal. */
 public class Navegador {
@@ -31,30 +31,32 @@ public class Navegador {
         Tareas.ejecutar(() -> {
             Servicios servicios = abrir.call();
             return new Arranque(servicios, servicios.negocios().actual());
-        }, a -> a.negocio().ifPresentOrElse(n -> pedirAcceso(a.servicios(), n),
+        }, a -> a.negocio().ifPresentOrElse(n -> pedirAcceso(a.servicios(), n, null),
                 () -> mostrar(Vistas.cargar("bienvenida", new BienvenidaController(a.servicios().negocios(),
-                        n -> pedirAcceso(a.servicios(), n))))),
+                        n -> pedirAcceso(a.servicios(), n, null))))),
                 error -> mostrar(aviso("No se pudo preparar la base de datos. "
                         + "Cierra el programa y vuelve a intentarlo. Si continúa, solicita soporte.")));
     }
 
-    private void pedirAcceso(Servicios servicios, Negocio negocio) {
+    private void pedirAcceso(Servicios servicios, Negocio negocio, String motivo) {
+        Tareas.siPierdeAcceso(null);
+        escena.getAccelerators().clear();
         var acceso = servicios.accesoDe().apply(negocio);
         var pantallas = new PantallasAcceso(acceso, this::mostrar, u -> mostrarPrincipal(servicios, negocio, u));
         Tareas.ejecutar(acceso::faltaAdministrador, falta -> {
             if (falta) {
                 pantallas.crearAdministrador();
             } else {
-                pantallas.entrar();
+                pantallas.entrar(motivo);
             }
         }, error -> mostrar(aviso(error)));
     }
 
-    private void mostrarPrincipal(Servicios servicios, Negocio negocio, Usuario usuario) {
-        var principal = new PrincipalController(negocio, servicios.sesionDe().apply(negocio, usuario), () -> {
-            escena.getAccelerators().clear();
-            pedirAcceso(servicios, negocio);
-        });
+    private void mostrarPrincipal(Servicios servicios, Negocio negocio, Autenticado quien) {
+        // Al salir se descarta la pantalla completa, con todo lo que tenía cargado.
+        Tareas.siPierdeAcceso(motivo -> pedirAcceso(servicios, negocio, motivo));
+        var principal = new PrincipalController(negocio, servicios.sesionDe().apply(negocio, quien),
+                () -> pedirAcceso(servicios, negocio, null));
         mostrar(Vistas.cargar("principal", principal));
         principal.conectar(escena);
     }

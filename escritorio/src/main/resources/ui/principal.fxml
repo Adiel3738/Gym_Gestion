@@ -45,6 +45,7 @@
                         <MenuButton fx:id="menuUsuario" maxWidth="230" styleClass="menu-usuario">
                             <items>
                                 <MenuItem text="Cambiar contraseña" onAction="#cambiarContrasena"/>
+                                <MenuItem fx:id="opcionCodigo" text="Generar código de recuperación" onAction="#generarCodigo"/>
                                 <MenuItem text="Cerrar sesión" onAction="#cerrarSesion"/>
                             </items>
                         </MenuButton>

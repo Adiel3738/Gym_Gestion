@@ -98,6 +98,17 @@ class FlujoSociosTest {
         pulsar("#irSocios");
         esperar(() -> tabla() != null && tabla().getItems().size() == 1);
         assertFalse(enVentana(() -> nodo("#estado").isVisible()));
+
+        // Si le quitan el acceso con la sesión abierta, se cierra y no queda nada cargado.
+        var servicios = Composicion.abrir(carpeta);
+        var negocio = servicios.negocios().actual().orElseThrow();
+        var laura = servicios.accesoDe().apply(negocio).entrar("laura", "gimnasio-2026");
+        var cuentas = servicios.sesionDe().apply(negocio, laura).usuarios();
+        cuentas.cambiarEstado(cuentas.listar().stream().filter(u -> u.acceso().equals("pedro")).findFirst()
+                .orElseThrow(), false);
+        pulsar("#irSocios");
+        esperar(() -> nodo("#olvido") != null);
+        assertNull(enVentana(this::tabla));
     }
 
     private Node nodo(String id) {

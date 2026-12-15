@@ -8,17 +8,17 @@ import javafx.scene.input.Clipboard;
 import javafx.scene.input.ClipboardContent;
 import javafx.scene.layout.StackPane;
 import mx.gestiongym.aplicacion.AccesoServicio;
+import mx.gestiongym.aplicacion.Autenticado;
 import mx.gestiongym.aplicacion.PrimerAcceso;
-import mx.gestiongym.dominio.Usuario;
 
 /** Crear al administrador, iniciar sesión y recuperar la cuenta. */
 final class PantallasAcceso {
 
     private final AccesoServicio acceso;
     private final Consumer<Parent> mostrar;
-    private final Consumer<Usuario> alEntrar;
+    private final Consumer<Autenticado> alEntrar;
 
-    PantallasAcceso(AccesoServicio acceso, Consumer<Parent> mostrar, Consumer<Usuario> alEntrar) {
+    PantallasAcceso(AccesoServicio acceso, Consumer<Parent> mostrar, Consumer<Autenticado> alEntrar) {
         this.acceso = acceso;
         this.mostrar = mostrar;
         this.alEntrar = alEntrar;
@@ -41,8 +41,9 @@ final class PantallasAcceso {
         presentar(hoja);
     }
 
-    void entrar() {
-        Hoja hoja = new Hoja("Inicia sesión", null);
+    /** El motivo explica por qué se cerró la sesión anterior; puede ser null. */
+    void entrar(String motivo) {
+        Hoja hoja = new Hoja("Inicia sesión", motivo);
         var usuario = hoja.texto("acceso", "Usuario", "");
         var contrasena = hoja.secreto("contrasena", "Contraseña");
         hoja.acciones("Entrar", () -> {
@@ -71,22 +72,25 @@ final class PantallasAcceso {
             String c = contrasena.getText();
             String r = repetida.getText();
             return () -> acceso.recuperar(u, k, c, r);
-        }, this::mostrarCodigo, "Volver", this::entrar);
+        }, this::mostrarCodigo, "Volver", () -> entrar(null));
         presentar(hoja);
     }
 
     private void mostrarCodigo(PrimerAcceso datos) {
+        presentar(hojaCodigo(datos, alEntrar));
+    }
+
+    static Hoja hojaCodigo(PrimerAcceso datos, Consumer<Autenticado> alContinuar) {
         Hoja hoja = new Hoja("Guarda tu código de recuperación", "Lo necesitarás si olvidas tu contraseña. "
                 + "Anótalo en papel y guárdalo fuera de esta computadora. No volverá a mostrarse.");
         TextField codigo = hoja.texto("codigo", "Código de recuperación", datos.codigoRecuperacion());
         codigo.setEditable(false);
         codigo.getStyleClass().add("codigo");
-        hoja.acciones("Ya lo guardé", () -> datos::usuario, alEntrar, "Copiar", () -> {
+        return hoja.acciones("Ya lo guardé", () -> datos::autenticado, alContinuar, "Copiar", () -> {
             ClipboardContent contenido = new ClipboardContent();
             contenido.putString(datos.codigoRecuperacion());
             Clipboard.getSystemClipboard().setContent(contenido);
         });
-        presentar(hoja);
     }
 
     private void presentar(Hoja hoja) {

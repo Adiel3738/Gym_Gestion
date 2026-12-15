@@ -11,6 +11,7 @@ import javafx.scene.Scene;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.MenuButton;
+import javafx.scene.control.MenuItem;
 import javafx.scene.control.TextField;
 import javafx.scene.control.ToggleButton;
 import javafx.scene.input.KeyCombination;
@@ -48,6 +49,7 @@ public class PrincipalController {
     @FXML private Button irEmpleados;
     @FXML private Button irBitacora;
     @FXML private MenuButton menuUsuario;
+    @FXML private MenuItem opcionCodigo;
     @FXML private ToggleButton modoOscuro;
 
     PrincipalController(Negocio negocio, Servicios.DeSesion sesion, Runnable alSalir) {
@@ -67,6 +69,7 @@ public class PrincipalController {
         vistaBitacora = Vistas.cargar("bitacora", bitacora);
         permitir(irEmpleados, Permiso.GESTIONAR_USUARIOS);
         permitir(irBitacora, Permiso.VER_BITACORA);
+        opcionCodigo.setVisible(puede(Permiso.GESTIONAR_USUARIOS));
         menuUsuario.setText(sesion.usuario().nombre());
         menuUsuario.setGraphic(Vistas.avatar(sesion.usuario().nombre()));
         version.setText("Gym_Gestion v" + leerVersion());
@@ -136,10 +139,22 @@ public class PrincipalController {
             String n = nueva.getText();
             String r = repetida.getText();
             return () -> {
-                sesion.acceso().cambiarPropia(sesion.usuario(), a, n, r);
+                sesion.acceso().cambiarPropia(sesion.autenticado(), a, n, r);
                 return null;
             };
         }, listo -> cerrarHoja(), "Cancelar", this::cerrarHoja);
+        abrirHoja(hoja);
+    }
+
+    @FXML
+    private void generarCodigo() {
+        Hoja hoja = new Hoja("Código de recuperación",
+                "Confirma tu contraseña para recibir un código nuevo. El anterior dejará de funcionar.");
+        var contrasena = hoja.secreto("contrasena", "Contraseña");
+        hoja.acciones("Generar código", () -> {
+            String c = contrasena.getText();
+            return () -> sesion.acceso().generarCodigo(sesion.autenticado(), c);
+        }, datos -> abrirHoja(PantallasAcceso.hojaCodigo(datos, listo -> cerrarHoja())), "Cancelar", this::cerrarHoja);
         abrirHoja(hoja);
     }
 

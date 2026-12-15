@@ -1,8 +1,8 @@
 package mx.gestiongym.aplicacion;
 
+import mx.gestiongym.dominio.AccesoDenegadoException;
 import mx.gestiongym.dominio.Permiso;
 import mx.gestiongym.dominio.Usuario;
-import mx.gestiongym.dominio.ValidacionException;
 
 /** Persona que está usando el programa. Sus permisos se consultan en cada operación. */
 public class Sesion {
@@ -24,9 +24,9 @@ public class Sesion {
     /** Falla si la cuenta ya no está activa o no tiene el permiso. */
     public Usuario exigir(Permiso permiso) {
         Usuario actual = usuarios.buscar(idNegocio, idUsuario).filter(Usuario::activo)
-                .orElseThrow(() -> new ValidacionException("Tu cuenta ya no está activa. Consulta al administrador."));
+                .orElseThrow(() -> new AccesoDenegadoException("Tu cuenta ya no está activa. Consulta al administrador."));
         if (!actual.rol().puede(permiso)) {
-            throw new ValidacionException("No tienes permiso para hacer esto. Consulta al administrador.");
+            throw new AccesoDenegadoException("No tienes permiso para hacer esto. Consulta al administrador.");
         }
         return actual;
     }

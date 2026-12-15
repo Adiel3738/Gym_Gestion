@@ -15,7 +15,6 @@ import mx.gestiongym.Composicion;
 import mx.gestiongym.dominio.DatosSocio;
 import mx.gestiongym.dominio.Negocio;
 import mx.gestiongym.dominio.Socio;
-import mx.gestiongym.dominio.Usuario;
 import mx.gestiongym.dominio.ValidacionException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -38,8 +37,8 @@ class SocioServicioTest {
         Negocio negocio = new Negocio(UUID.randomUUID().toString(), nombre);
         new NegocioRepositorioSqlite(base).guardar(negocio);
         Servicios servicios = Composicion.abrir(carpeta);
-        Usuario admin = servicios.accesoDe().apply(negocio)
-                .crearAdministrador("Admin", "admin", "clave-segura-1", "clave-segura-1").usuario();
+        Autenticado admin = servicios.accesoDe().apply(negocio)
+                .crearAdministrador("Admin", "admin", "clave-segura-1", "clave-segura-1").autenticado();
         return servicios.sesionDe().apply(negocio, admin).socios();
     }
 

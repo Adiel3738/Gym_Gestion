@@ -38,7 +38,7 @@ public class SocioServicio {
     public Socio registrar(DatosSocio datos) {
         Usuario actor = sesion.exigir(Permiso.ATENDER_SOCIOS);
         return socios.crear(sesion.idNegocio(), datos,
-                new Movimiento(actor.id(), "Socio registrado", datos.nombre()));
+                new Movimiento(actor.id(), Permiso.ATENDER_SOCIOS, "Socio registrado", datos.nombre()));
     }
 
     public void editar(Socio leido, DatosSocio datos) {
@@ -49,14 +49,15 @@ public class SocioServicio {
                 .agregar("observaciones", leido.observaciones(), datos.observaciones()).texto();
         if (!detalle.isEmpty()) {
             comprobar(socios.actualizar(sesion.idNegocio(), leido, datos,
-                    new Movimiento(actor.id(), "Socio editado", describir(leido) + ": " + detalle)));
+                    new Movimiento(actor.id(), Permiso.ATENDER_SOCIOS, "Socio editado", describir(leido) + ": " + detalle)));
         }
     }
 
     public void cambiarEstado(Socio leido, boolean activo) {
         Usuario actor = sesion.exigir(Permiso.CAMBIAR_ESTADO_SOCIOS);
         comprobar(socios.cambiarEstado(sesion.idNegocio(), leido, activo,
-                new Movimiento(actor.id(), activo ? "Socio reactivado" : "Socio dado de baja", describir(leido))));
+                new Movimiento(actor.id(), Permiso.CAMBIAR_ESTADO_SOCIOS,
+                        activo ? "Socio reactivado" : "Socio dado de baja", describir(leido))));
     }
 
     private static String describir(Socio socio) {

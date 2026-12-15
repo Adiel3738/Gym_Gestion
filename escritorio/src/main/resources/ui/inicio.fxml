@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+<?import mx.gestiongym.presentacion.Icono?>
+<ScrollPane fitToWidth="true" hbarPolicy="NEVER" xmlns:fx="http://javafx.com/fxml">
+    <VBox styleClass="contenido">
+        <HBox styleClass="fila">
+            <VBox>
+                <Label fx:id="saludo" styleClass="titulo"/>
+                <Label fx:id="resumen" styleClass="secundario"/>
+            </VBox>
+            <Region HBox.hgrow="ALWAYS"/>
+            <HBox styleClass="fecha"><Icono nombre="calendario"/><Label fx:id="fecha" minWidth="-Infinity"/></HBox>
+        </HBox>
+        <GridPane hgap="18" vgap="18">
+            <columnConstraints>
+                <ColumnConstraints percentWidth="25"/><ColumnConstraints percentWidth="25"/>
+                <ColumnConstraints percentWidth="25"/><ColumnConstraints percentWidth="25"/>
+            </columnConstraints>
+            <HBox styleClass="indicador, azul">
+                <Icono nombre="socios"/>
+                <VBox><Label text="Socios activos" styleClass="fuerte"/><Label fx:id="sociosActivos" text="—" styleClass="cifra"/><Label fx:id="altasSemana" styleClass="detalle"/></VBox>
+            </HBox>
+            <HBox styleClass="indicador, ambar" GridPane.columnIndex="1">
+                <Icono nombre="calendario"/>
+                <VBox><Label text="Por vencer" styleClass="fuerte"/><Label text="—" styleClass="cifra"/><Label text="Próximamente" styleClass="detalle"/></VBox>
+            </HBox>
+            <HBox styleClass="indicador, verde" GridPane.columnIndex="2">
+                <Icono nombre="visitas"/>
+                <VBox><Label text="Visitas de hoy" styleClass="fuerte"/><Label text="—" styleClass="cifra"/><Label text="Próximamente" styleClass="detalle"/></VBox>
+            </HBox>
+            <HBox styleClass="indicador, morado" GridPane.columnIndex="3">
+                <Icono nombre="pagos"/>
+                <VBox><Label text="Ingresos de hoy" styleClass="fuerte"/><Label text="—" styleClass="cifra"/><Label text="Próximamente" styleClass="detalle"/></VBox>
+            </HBox>
+            <VBox styleClass="tarjeta" GridPane.rowIndex="1" GridPane.columnSpan="2">
+                <Label text="Visitas de la semana" styleClass="encabezado"/>
+                <VBox styleClass="pendiente" VBox.vgrow="ALWAYS"><Icono nombre="reportes"/><Label text="La gráfica aparecerá con el módulo de Visitas." wrapText="true" styleClass="secundario"/></VBox>
+            </VBox>
+            <VBox styleClass="tarjeta" GridPane.rowIndex="1" GridPane.columnIndex="2" GridPane.columnSpan="2">
+                <Label text="Accesos rápidos" styleClass="encabezado"/>
+                <HBox spacing="12">
+                    <Button fx:id="registrarSocio" text="Registrar&#10;socio" maxWidth="Infinity" HBox.hgrow="ALWAYS" onAction="#registrarSocio" styleClass="acceso, azul"><graphic><Icono nombre="socio-nuevo"/></graphic></Button>
+                    <Button text="Cobrar&#10;membresía" disable="true" maxWidth="Infinity" HBox.hgrow="ALWAYS" styleClass="acceso, morado"><graphic><Icono nombre="membresias"/></graphic></Button>
+                    <Button text="Registrar&#10;entrada" disable="true" maxWidth="Infinity" HBox.hgrow="ALWAYS" styleClass="acceso, verde"><graphic><Icono nombre="visitas"/></graphic></Button>
+                </HBox>
+            </VBox>
+            <VBox styleClass="tarjeta" GridPane.rowIndex="2" GridPane.columnSpan="2">
+                <Label text="Membresías próximas a vencer" styleClass="encabezado"/>
+                <VBox styleClass="pendiente" VBox.vgrow="ALWAYS"><Icono nombre="membresias"/><Label text="La lista aparecerá con el módulo de Membresías." wrapText="true" styleClass="secundario"/></VBox>
+            </VBox>
+            <VBox styleClass="tarjeta" GridPane.rowIndex="2" GridPane.columnIndex="2" GridPane.columnSpan="2">
+                <HBox styleClass="fila">
+                    <Icono nombre="reloj"/><Label text="Actividad reciente" styleClass="encabezado"/>
+                    <Region HBox.hgrow="ALWAYS"/>
+                    <Button text="Ver socios  →" onAction="#verSocios" styleClass="enlace"/>
+                </HBox>
+                <VBox fx:id="actividad" minHeight="168" spacing="4"/>
+            </VBox>
+        </GridPane>
+    </VBox>
+</ScrollPane>

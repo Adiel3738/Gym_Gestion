@@ -14,18 +14,13 @@ import javafx.scene.control.ButtonBar;
 import javafx.scene.control.ButtonType;
 import javafx.scene.control.CheckBox;
 import javafx.scene.control.Label;
+import javafx.scene.control.TableCell;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableRow;
 import javafx.scene.control.TableView;
-import javafx.scene.control.TextArea;
-import javafx.scene.control.TextField;
-import javafx.scene.layout.StackPane;
-import javafx.scene.layout.VBox;
 import javafx.util.Duration;
-import mx.gestiongym.dominio.DatosSocio;
-import mx.gestiongym.dominio.Negocio;
-import mx.gestiongym.dominio.Socio;
 import mx.gestiongym.aplicacion.SocioServicio;
+import mx.gestiongym.dominio.Socio;
 
 public class SociosController {
 
@@ -33,50 +28,39 @@ public class SociosController {
             DateTimeFormatter.ofPattern("dd/MM/yyyy").withZone(ZoneId.systemDefault());
     private static final PseudoClass INACTIVO = PseudoClass.getPseudoClass("inactivo");
 
-    private final Negocio negocio;
+    private final PrincipalController principal;
     private final SocioServicio servicio;
     private final PauseTransition espera = new PauseTransition(Duration.millis(200));
+    private String filtro = "";
     private int consulta;
-    private Socio enEdicion;
 
-    @FXML private Label nombreNegocio;
-    @FXML private TextField busqueda;
     @FXML private CheckBox verInactivos;
     @FXML private Button editar;
     @FXML private Button estado;
     @FXML private Label mensaje;
     @FXML private Label vacio;
     @FXML private Label conteo;
-    @FXML private VBox lista;
     @FXML private TableView<Socio> tabla;
     @FXML private TableColumn<Socio, Number> colNumero;
     @FXML private TableColumn<Socio, String> colNombre;
     @FXML private TableColumn<Socio, String> colTelefono;
     @FXML private TableColumn<Socio, String> colAlta;
     @FXML private TableColumn<Socio, String> colEstado;
-    @FXML private StackPane hoja;
-    @FXML private Label tituloFormulario;
-    @FXML private TextField nombre;
-    @FXML private TextField telefono;
-    @FXML private TextField correo;
-    @FXML private TextArea observaciones;
-    @FXML private Label errorFormulario;
-    @FXML private Button guardar;
-    @FXML private Button cancelar;
 
-    SociosController(Negocio negocio, SocioServicio servicio) {
-        this.negocio = negocio;
+    SociosController(PrincipalController principal, SocioServicio servicio) {
+        this.principal = principal;
         this.servicio = servicio;
     }
 
     @FXML
     private void initialize() {
-        nombreNegocio.setText(negocio.nombre());
         colNumero.setCellValueFactory(f -> new ReadOnlyObjectWrapper<>(f.getValue().numero()));
         colNombre.setCellValueFactory(f -> new ReadOnlyStringWrapper(f.getValue().nombre()));
+        colNombre.setCellFactory(c -> celda(false));
         colTelefono.setCellValueFactory(f -> new ReadOnlyStringWrapper(f.getValue().telefono()));
         colAlta.setCellValueFactory(f -> new ReadOnlyStringWrapper(FECHA.format(f.getValue().creado())));
         colEstado.setCellValueFactory(f -> new ReadOnlyStringWrapper(f.getValue().activo() ? "Activo" : "Inactivo"));
+        colEstado.setCellFactory(c -> celda(true));
 
         var seleccion = tabla.getSelectionModel().selectedItemProperty();
         editar.disableProperty().bind(seleccion.isNull());
@@ -84,12 +68,28 @@ public class SociosController {
         estado.textProperty().bind(Bindings.createStringBinding(
                 () -> seleccion.get() == null || seleccion.get().activo() ? "Dar de baja" : "Reactivar", seleccion));
         tabla.setRowFactory(t -> crearFila());
-
         espera.setOnFinished(e -> cargar(null));
-        busqueda.textProperty().addListener((o, antes, ahora) -> espera.playFromStart());
         verInactivos.selectedProperty().addListener((o, antes, ahora) -> cargar(null));
-        mostrarFormulario(false);
-        cargar(null);
+    }
+
+    /** Celda con etiqueta de estado, o con avatar y nombre. */
+    private static TableCell<Socio, String> celda(boolean esEstado) {
+        return new TableCell<>() {
+            @Override
+            protected void updateItem(String valor, boolean sinDatos) {
+                super.updateItem(valor, sinDatos);
+                setText(sinDatos || esEstado ? null : valor);
+                if (sinDatos || valor == null) {
+                    setGraphic(null);
+                } else if (esEstado) {
+                    Label etiqueta = new Label(valor);
+                    etiqueta.getStyleClass().addAll("pastilla", "Activo".equals(valor) ? "verde" : "neutra");
+                    setGraphic(etiqueta);
+                } else {
+                    setGraphic(Vistas.avatar(valor));
+                }
+            }
+        };
     }
 
     private TableRow<Socio> crearFila() {
@@ -108,9 +108,25 @@ public class SociosController {
         return fila;
     }
 
+    void filtrar(String texto) {
+        filtro = texto;
+        espera.playFromStart();
+    }
+
+    void actualizar() {
+        mensaje.setText("");
+        cargar(null);
+    }
+
+    void mostrarGuardado(Socio socio, boolean nuevo) {
+        espera.stop(); // Evita que una búsqueda pendiente quite la selección.
+        mensaje.setText(nuevo ? "Socio registrado con el número " + socio.numero() + "." : "Cambios guardados.");
+        cargar(socio.id());
+    }
+
     private void cargar(String idSeleccionado) {
         int actual = ++consulta;
-        String texto = busqueda.getText();
+        String texto = filtro;
         boolean inactivos = verInactivos.isSelected();
         Tareas.ejecutar(() -> servicio.buscar(texto, inactivos), socios -> {
             if (actual != consulta) {
@@ -121,7 +137,7 @@ public class SociosController {
             vacio.setText(texto.isBlank() ? "No hay socios para mostrar. Usa «Nuevo socio» para registrar uno."
                     : "No hay socios que coincidan con la búsqueda.");
             conteo.setText(socios.size() == SocioServicio.LIMITE
-                    ? "Se muestran los primeros " + SocioServicio.LIMITE + ". Usa la búsqueda para encontrar a otro."
+                    ? "Se muestran los primeros " + SocioServicio.LIMITE + ". Usa el buscador para encontrar a otro."
                     : socios.size() == 1 ? "1 socio" : socios.size() + " socios");
             socios.stream().filter(s -> s.id().equals(idSeleccionado)).findFirst().ifPresent(s -> {
                 tabla.getSelectionModel().select(s);
@@ -132,62 +148,12 @@ public class SociosController {
 
     @FXML
     private void nuevoSocio() {
-        abrir(null);
+        principal.abrirFormulario(null);
     }
 
     @FXML
     private void editarSocio() {
-        abrir(tabla.getSelectionModel().getSelectedItem());
-    }
-
-    private void abrir(Socio socio) {
-        enEdicion = socio;
-        tituloFormulario.setText(socio == null ? "Nuevo socio" : "Editar socio " + socio.numero());
-        nombre.setText(socio == null ? "" : socio.nombre());
-        telefono.setText(socio == null ? "" : socio.telefono());
-        correo.setText(socio == null ? "" : socio.correo());
-        observaciones.setText(socio == null ? "" : socio.observaciones());
-        errorFormulario.setText("");
-        mensaje.setText("");
-        mostrarFormulario(true);
-        nombre.requestFocus();
-    }
-
-    @FXML
-    private void guardarSocio() {
-        String n = nombre.getText();
-        String t = telefono.getText();
-        String c = correo.getText();
-        String o = observaciones.getText();
-        Socio original = enEdicion;
-        guardando(true); // Evita registrar dos veces con doble clic.
-        Tareas.ejecutar(() -> {
-            DatosSocio datos = new DatosSocio(n, t, c, o);
-            if (original == null) {
-                return servicio.registrar(datos);
-            }
-            servicio.editar(original.id(), datos);
-            return original;
-        }, socio -> {
-            guardando(false);
-            mostrarFormulario(false);
-            mensaje.setText(original == null ? "Socio registrado con el número " + socio.numero() + "."
-                    : "Cambios guardados.");
-            cargar(socio.id());
-        }, error -> {
-            guardando(false);
-            errorFormulario.setText(error);
-        });
-    }
-
-    private void guardando(boolean enCurso) {
-        guardar.setDisable(enCurso);
-        cancelar.setDisable(enCurso);
-    }
-
-    @FXML
-    private void cancelar() {
-        mostrarFormulario(false);
+        principal.abrirFormulario(tabla.getSelectionModel().getSelectedItem());
     }
 
     @FXML
@@ -198,12 +164,15 @@ public class SociosController {
             return;
         }
         Tareas.ejecutar(() -> {
-            servicio.cambiarEstado(socio.id(), activar);
+            servicio.cambiarEstado(socio, activar);
             return null;
         }, listo -> {
             mensaje.setText(socio.nombre() + (activar ? " está activo de nuevo." : " quedó inactivo."));
             cargar(socio.id());
-        }, mensaje::setText);
+        }, error -> {
+            mensaje.setText(error);
+            cargar(socio.id());
+        });
     }
 
     private boolean confirmarBaja(Socio socio) {
@@ -214,15 +183,10 @@ public class SociosController {
         alerta.initOwner(tabla.getScene().getWindow());
         alerta.setGraphic(null);
         alerta.getDialogPane().getStylesheets().setAll(tabla.getScene().getStylesheets());
+        Apariencia.aplicar(alerta.getDialogPane(), Apariencia.oscuro());
         alerta.getDialogPane().lookupButton(baja).getStyleClass().add("peligro");
         alerta.setTitle("Dar de baja");
         alerta.setHeaderText("¿Dar de baja a " + socio.nombre() + "?");
         return alerta.showAndWait().filter(baja::equals).isPresent();
-    }
-
-    private void mostrarFormulario(boolean visible) {
-        hoja.setVisible(visible);
-        hoja.setDisable(!visible); // Enter y Esc no deben activar una hoja oculta.
-        lista.setDisable(visible);
     }
 }

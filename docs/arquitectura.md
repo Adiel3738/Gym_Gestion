@@ -13,6 +13,6 @@ Las dependencias apuntan hacia el dominio:
 Solo se crea una interfaz cuando separa capas; no una por cada clase.
 
 ## Vistas estilo Apple
-Fondos claros, azul de acento, esquinas suaves, pocas líneas y formularios en hojas centradas.
+Modo claro y oscuro, menú lateral, acento morado, tarjetas de color por función y formularios en hojas centradas.
 Se usa Segoe UI porque la licencia de la tipografía de Apple no permite incluirla en apps para Windows.
 Los colores y formas comunes están en `ui/estilos.css`.

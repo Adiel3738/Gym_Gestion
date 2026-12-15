@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+<VBox styleClass="hoja" maxWidth="460" maxHeight="-Infinity" xmlns:fx="http://javafx.com/fxml">
+    <Label fx:id="titulo" text="Nuevo socio" styleClass="subtitulo"/>
+    <Label text="Nombre completo" styleClass="etiqueta"/>
+    <TextField fx:id="nombre" accessibleText="Nombre completo"/>
+    <Label text="Teléfono (opcional)" styleClass="etiqueta"/>
+    <TextField fx:id="telefono" accessibleText="Teléfono, opcional"/>
+    <Label text="Correo (opcional)" styleClass="etiqueta"/>
+    <TextField fx:id="correo" accessibleText="Correo, opcional"/>
+    <Label text="Observaciones (opcional)" styleClass="etiqueta"/>
+    <TextArea fx:id="observaciones" prefRowCount="3" wrapText="true" accessibleText="Observaciones, opcional"/>
+    <Label fx:id="errorFormulario" wrapText="true" minHeight="-Infinity" styleClass="error"/>
+    <HBox styleClass="fila">
+        <Region HBox.hgrow="ALWAYS"/>
+        <Button fx:id="cancelar" text="Cancelar" cancelButton="true" onAction="#cancelarEdicion"/>
+        <Button fx:id="guardar" text="Guardar" defaultButton="true" onAction="#guardarSocio" styleClass="principal"/>
+    </HBox>
+</VBox>

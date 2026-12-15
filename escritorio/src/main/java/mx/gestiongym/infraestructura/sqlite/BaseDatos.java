@@ -5,12 +5,16 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.sql.Connection;
 import java.sql.SQLException;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 import org.flywaydb.core.Flyway;
 import org.sqlite.SQLiteConfig;
 import org.sqlite.SQLiteDataSource;
 
 /** Crea la base local, la actualiza y entrega conexiones. */
 public final class BaseDatos {
+
+    private static final DateTimeFormatter MARCA = DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss-SSS");
 
     private final Path archivo;
     private final SQLiteDataSource origen;
@@ -27,18 +31,37 @@ public final class BaseDatos {
         origen.setUrl("jdbc:sqlite:" + archivo);
     }
 
-    /** Aplica las migraciones pendientes y devuelve la versión del esquema. */
-    public String actualizar() {
+    /** Aplica las migraciones pendientes, con un respaldo previo, y devuelve la versión del esquema. */
+    public String actualizar() throws IOException, SQLException {
         Flyway flyway = Flyway.configure().dataSource(origen).locations("classpath:db/migration").load();
+        var estado = flyway.info();
+        if (estado.current() != null && estado.pending().length > 0) {
+            respaldar("antes-de-actualizar-v" + estado.current().getVersion());
+        }
         flyway.migrate();
         return flyway.info().current().getVersion().toString();
     }
 
-    public Connection conectar() throws SQLException {
-        return origen.getConnection();
+    /** Copia completa y consistente, aunque la base esté en uso. Falla si la copia no es válida. */
+    Path respaldar(String motivo) throws IOException, SQLException {
+        Path carpeta = Files.createDirectories(archivo.resolveSibling("respaldos"));
+        Path copia = carpeta.resolve("gimnasio-" + motivo + "-" + LocalDateTime.now().format(MARCA) + ".db");
+        try (var c = conectar(); var s = c.prepareStatement("VACUUM INTO ?")) {
+            s.setString(1, copia.toString());
+            s.execute();
+        }
+        SQLiteDataSource respaldo = new SQLiteDataSource();
+        respaldo.setUrl("jdbc:sqlite:" + copia);
+        try (var c = respaldo.getConnection(); var s = c.createStatement();
+             var r = s.executeQuery("PRAGMA integrity_check")) {
+            if (!r.next() || !"ok".equals(r.getString(1))) {
+                throw new SQLException("El respaldo no pasó la revisión de integridad");
+            }
+        }
+        return copia;
     }
 
-    public Path archivo() {
-        return archivo;
+    public Connection conectar() throws SQLException {
+        return origen.getConnection();
     }
 }

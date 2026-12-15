@@ -64,7 +64,7 @@ class SocioServicioTest {
     @Test
     void editaYConservaElNumero() throws Exception {
         Socio s = servicio.registrar(datos("Juan", null));
-        servicio.editar(s.id(), new DatosSocio(" Juan Pérez ", "5512345678", "juan@ejemplo.com", "Nota"));
+        servicio.editar(s, new DatosSocio(" Juan Pérez ", "5512345678", "juan@ejemplo.com", "Nota"));
         Socio editado = servicio.buscar("perez", false).getFirst();
         assertEquals(s.numero(), editado.numero());
         assertEquals("Juan Pérez", editado.nombre());
@@ -74,12 +74,40 @@ class SocioServicioTest {
     @Test
     void laBajaConservaAlSocioYPermiteReactivarlo() throws Exception {
         Socio s = servicio.registrar(datos("Juan", null));
-        servicio.cambiarEstado(s.id(), false);
+        servicio.cambiarEstado(s, false);
         assertTrue(servicio.buscar("", false).isEmpty());
         assertFalse(servicio.buscar("", true).getFirst().activo());
-        servicio.cambiarEstado(s.id(), true);
+        servicio.cambiarEstado(servicio.buscar("", true).getFirst(), true);
         assertEquals(1, servicio.buscar("", false).size());
         assertEquals(2, servicio.registrar(datos("Ana", null)).numero());
+    }
+
+    @Test
+    void noSobrescribeUnCambioQueElUsuarioNoHaVisto() throws Exception {
+        Socio leido = servicio.registrar(datos("Juan", "5511111111"));
+        servicio.editar(leido, datos("Juan", "5522222222"));
+        assertThrows(ValidacionException.class, () -> servicio.editar(leido, datos("Juan Pérez", "5511111111")));
+        assertThrows(ValidacionException.class, () -> servicio.cambiarEstado(leido, false));
+        Socio actual = servicio.buscar("", false).getFirst();
+        assertEquals("5522222222", actual.telefono());
+        servicio.editar(actual, datos("Juan Pérez", actual.telefono()));
+        assertEquals("Juan Pérez", servicio.buscar("", false).getFirst().nombre());
+    }
+
+    @Test
+    void resumeActivosAltasYRecientes() throws Exception {
+        for (String n : List.of("Uno", "Dos", "Tres", "Cuatro")) {
+            servicio.registrar(datos(n, null));
+        }
+        servicio.cambiarEstado(servicio.buscar("uno", false).getFirst(), false);
+        try (var c = base.conectar(); var s = c.createStatement()) {
+            s.executeUpdate("UPDATE socios SET creado_utc = '2020-01-01T00:00:00Z' WHERE nombre = 'Dos'");
+        }
+        ResumenSocios r = servicio.resumen();
+        assertEquals(3, r.activos());
+        assertEquals(3, r.altasDeLaSemana());
+        assertEquals(List.of("Cuatro", "Tres", "Uno"), r.recientes().stream().map(Socio::nombre).toList());
+        assertEquals(0, para("Vacío").resumen().activos());
     }
 
     @Test
@@ -96,8 +124,8 @@ class SocioServicioTest {
         Socio s = servicio.registrar(datos("Juan", null));
         SocioServicio otro = para("Gym Dos");
         assertTrue(otro.buscar("", true).isEmpty());
-        assertThrows(ValidacionException.class, () -> otro.editar(s.id(), datos("Cambiado", null)));
-        assertThrows(ValidacionException.class, () -> otro.cambiarEstado(s.id(), false));
+        assertThrows(ValidacionException.class, () -> otro.editar(s, datos("Cambiado", null)));
+        assertThrows(ValidacionException.class, () -> otro.cambiarEstado(s, false));
         assertEquals(1, otro.registrar(datos("Ana", null)).numero());
     }
 

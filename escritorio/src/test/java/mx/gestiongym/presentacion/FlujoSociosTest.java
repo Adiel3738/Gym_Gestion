@@ -36,32 +36,37 @@ class FlujoSociosTest {
         esperar(() -> !texto("#error").isEmpty());
         escribir("#nombre", "Gym Prueba");
         pulsar("#continuar");
-        esperar(() -> nodo("#tabla") != null);
-        assertEquals("Gym Prueba", enVentana(() -> texto("#nombreNegocio")));
+        esperar(() -> nodo("#sociosActivos") != null && texto("#sociosActivos").equals("0"));
+        assertTrue(enVentana(() -> texto("#resumen")).contains("Gym Prueba"));
 
-        pulsar("#nuevo");
+        pulsar("#registrarSocio");
+        assertTrue(enVentana(() -> nodo("#marco").isDisabled()), "el fondo no debe responder con una hoja abierta");
         escribir("#nombre", "María Gómez");
         escribir("#telefono", "123");
         pulsar("#guardar");
         esperar(() -> texto("#errorFormulario").contains("teléfono"));
         escribir("#telefono", "5512345678");
         pulsar("#guardar");
-        esperar(() -> tabla().getItems().size() == 1 && tabla().getSelectionModel().getSelectedItem() != null);
-        assertFalse(enVentana(() -> nodo("#hoja").isVisible()));
-        assertTrue(enVentana(() -> nodo("#guardar").isDisabled()), "una hoja oculta no debe guardar");
+        esperar(() -> tabla() != null && tabla().getItems().size() == 1 && tabla().getSelectionModel().getSelectedItem() != null);
+        assertNull(enVentana(() -> nodo("#guardar")), "la hoja debe cerrarse al guardar");
 
         pulsar("#editar");
         escribir("#nombre", "María Gómez Ruiz");
         pulsar("#guardar");
         esperar(() -> tabla().getItems().getFirst().nombre().equals("María Gómez Ruiz"));
 
-        escribir("#busqueda", "nadie");
+        pulsar("#irInicio");
+        esperar(() -> nodo("#sociosActivos") != null && texto("#sociosActivos").equals("1"));
+        escribir("#busqueda", "nadie"); // Buscar desde Inicio lleva a Socios.
+        esperar(() -> nodo("#tabla") != null);
         esperar(() -> tabla().getItems().isEmpty());
         escribir("#busqueda", "maria");
         esperar(() -> tabla().getItems().size() == 1);
     }
 
     private Node nodo(String id) {
+        escena.getRoot().applyCss(); // Sin ventana visible, los paneles no crean su contenido solos.
+        escena.getRoot().layout();
         return escena.lookup(id);
     }
 

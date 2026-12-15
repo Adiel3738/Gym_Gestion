@@ -1,13 +1,15 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <?import javafx.scene.control.*?>
 <?import javafx.scene.layout.*?>
+<?import mx.gestiongym.presentacion.Icono?>
 <StackPane styleClass="fondo" xmlns:fx="http://javafx.com/fxml">
     <VBox styleClass="hoja" maxWidth="440" maxHeight="-Infinity">
         <HBox styleClass="firma">
-            <HBox styleClass="simbolo" mouseTransparent="true">
-                <Region styleClass="barra-corta"/><Region styleClass="barra-larga"/><Region styleClass="barra-corta"/>
-            </HBox>
-            <Label text="Gestión Gym" styleClass="marca"/>
+            <StackPane styleClass="simbolo"><Icono nombre="marca"/></StackPane>
+            <VBox>
+                <Label text="Gym_Gestion" styleClass="marca"/>
+                <Label text="Gestión de Gimnasios" styleClass="nota"/>
+            </VBox>
         </HBox>
         <Label text="Configura tu gimnasio" styleClass="titulo"/>
         <Label text="Nombre del gimnasio" styleClass="etiqueta"/>

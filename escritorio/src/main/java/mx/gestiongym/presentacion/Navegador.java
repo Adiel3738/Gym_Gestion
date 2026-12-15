@@ -1,17 +1,14 @@
 package mx.gestiongym.presentacion;
 
-import java.io.IOException;
-import java.io.UncheckedIOException;
 import java.util.Optional;
 import java.util.concurrent.Callable;
-import javafx.fxml.FXMLLoader;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.scene.control.Label;
 import mx.gestiongym.aplicacion.Servicios;
 import mx.gestiongym.dominio.Negocio;
 
-/** Decide qué pantalla se muestra. */
+/** Decide si se muestra la configuración inicial o la pantalla principal. */
 public class Navegador {
 
     private record Arranque(Servicios servicios, Optional<Negocio> negocio) {
@@ -20,8 +17,9 @@ public class Navegador {
     private final Scene escena;
 
     public Navegador() {
-        escena = new Scene(aviso("Preparando la base de datos..."), 1080, 680);
+        escena = new Scene(aviso("Preparando la base de datos..."), 1240, 780);
         escena.getStylesheets().add(Navegador.class.getResource("/ui/estilos.css").toExternalForm());
+        Apariencia.aplicar(escena, Apariencia.oscuro());
     }
 
     public Scene escena() {
@@ -33,28 +31,21 @@ public class Navegador {
             Servicios servicios = abrir.call();
             return new Arranque(servicios, servicios.negocios().actual());
         }, a -> a.negocio().ifPresentOrElse(n -> mostrarPrincipal(a.servicios(), n),
-                () -> mostrarBienvenida(a.servicios())),
-                error -> escena.setRoot(aviso("No se pudo preparar la base de datos. "
+                () -> mostrar(Vistas.cargar("bienvenida", new BienvenidaController(a.servicios().negocios(),
+                        n -> mostrarPrincipal(a.servicios(), n))))),
+                error -> mostrar(aviso("No se pudo preparar la base de datos. "
                         + "Cierra el programa y vuelve a intentarlo. Si continúa, solicita soporte.")));
     }
 
-    private void mostrarBienvenida(Servicios servicios) {
-        escena.setRoot(cargar("bienvenida",
-                new BienvenidaController(servicios.negocios(), n -> mostrarPrincipal(servicios, n))));
-    }
-
     private void mostrarPrincipal(Servicios servicios, Negocio negocio) {
-        escena.setRoot(cargar("socios", new SociosController(negocio, servicios.sociosDe().apply(negocio))));
+        var principal = new PrincipalController(negocio, servicios.sociosDe().apply(negocio));
+        mostrar(Vistas.cargar("principal", principal));
+        principal.conectar(escena);
     }
 
-    private static Parent cargar(String pantalla, Object controlador) {
-        FXMLLoader cargador = new FXMLLoader(Navegador.class.getResource("/ui/" + pantalla + ".fxml"));
-        cargador.setController(controlador);
-        try {
-            return cargador.load();
-        } catch (IOException e) {
-            throw new UncheckedIOException(e);
-        }
+    private void mostrar(Parent raiz) {
+        escena.setRoot(raiz);
+        Apariencia.aplicar(escena, Apariencia.oscuro());
     }
 
     private static Label aviso(String texto) {

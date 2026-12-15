@@ -9,6 +9,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.UUID;
 import mx.gestiongym.aplicacion.DatosException;
+import mx.gestiongym.aplicacion.ResumenSocios;
 import mx.gestiongym.aplicacion.SocioRepositorio;
 import mx.gestiongym.dominio.DatosSocio;
 import mx.gestiongym.dominio.Socio;
@@ -16,7 +17,7 @@ import mx.gestiongym.dominio.Socio;
 public class SocioRepositorioSqlite implements SocioRepositorio {
 
     private static final String COLUMNAS =
-            "id_socio, numero, nombre, telefono, correo, observaciones, activo, creado_utc";
+            "id_socio, numero, nombre, telefono, correo, observaciones, activo, creado_utc, version";
 
     private final BaseDatos base;
 
@@ -61,11 +62,11 @@ public class SocioRepositorioSqlite implements SocioRepositorio {
     }
 
     @Override
-    public boolean actualizar(String idNegocio, String idSocio, DatosSocio d) {
+    public boolean actualizar(String idNegocio, Socio leido, DatosSocio d) {
         String sql = """
                 UPDATE socios SET nombre = ?, telefono = ?, correo = ?, observaciones = ?,
-                                  nombre_busqueda = ?, telefono_busqueda = ?
-                WHERE id_socio = ? AND id_negocio = ?
+                                  nombre_busqueda = ?, telefono_busqueda = ?, version = version + 1
+                WHERE id_socio = ? AND id_negocio = ? AND version = ?
                 """;
         try (var c = base.conectar(); var s = c.prepareStatement(sql)) {
             s.setString(1, d.nombre());
@@ -74,8 +75,9 @@ public class SocioRepositorioSqlite implements SocioRepositorio {
             s.setString(4, d.observaciones());
             s.setString(5, normalizar(d.nombre()));
             s.setString(6, soloDigitos(d.telefono()));
-            s.setString(7, idSocio);
+            s.setString(7, leido.id());
             s.setString(8, idNegocio);
+            s.setInt(9, leido.version());
             return s.executeUpdate() == 1;
         } catch (SQLException e) {
             throw new DatosException(e);
@@ -83,12 +85,14 @@ public class SocioRepositorioSqlite implements SocioRepositorio {
     }
 
     @Override
-    public boolean cambiarEstado(String idNegocio, String idSocio, boolean activo) {
+    public boolean cambiarEstado(String idNegocio, Socio leido, boolean activo) {
         try (var c = base.conectar();
-             var s = c.prepareStatement("UPDATE socios SET activo = ? WHERE id_socio = ? AND id_negocio = ?")) {
+             var s = c.prepareStatement("UPDATE socios SET activo = ?, version = version + 1 "
+                     + "WHERE id_socio = ? AND id_negocio = ? AND version = ?")) {
             s.setInt(1, activo ? 1 : 0);
-            s.setString(2, idSocio);
+            s.setString(2, leido.id());
             s.setString(3, idNegocio);
+            s.setInt(4, leido.version());
             return s.executeUpdate() == 1;
         } catch (SQLException e) {
             throw new DatosException(e);
@@ -125,10 +129,37 @@ public class SocioRepositorioSqlite implements SocioRepositorio {
         }
     }
 
+    @Override
+    public ResumenSocios resumen(String idNegocio, Instant altasDesde, int limiteRecientes) {
+        String conteo = """
+                SELECT COALESCE(SUM(activo), 0), COALESCE(SUM(creado_utc >= ?), 0)
+                FROM socios WHERE id_negocio = ?
+                """;
+        String ultimos = "SELECT " + COLUMNAS
+                + " FROM socios WHERE id_negocio = ? ORDER BY creado_utc DESC, numero DESC LIMIT ?";
+        try (var c = base.conectar(); var s = c.prepareStatement(conteo); var u = c.prepareStatement(ultimos)) {
+            // Sin la Z final, el texto también incluye fracciones del primer segundo.
+            s.setString(1, altasDesde.toString().replace("Z", ""));
+            s.setString(2, idNegocio);
+            u.setString(1, idNegocio);
+            u.setInt(2, limiteRecientes);
+            try (var r = s.executeQuery(); var f = u.executeQuery()) {
+                List<Socio> recientes = new ArrayList<>();
+                while (f.next()) {
+                    recientes.add(leer(f));
+                }
+                r.next();
+                return new ResumenSocios(r.getInt(1), r.getInt(2), recientes);
+            }
+        } catch (SQLException e) {
+            throw new DatosException(e);
+        }
+    }
+
     private static Socio leer(ResultSet r) throws SQLException {
         return new Socio(r.getString("id_socio"), r.getInt("numero"), r.getString("nombre"),
                 r.getString("telefono"), r.getString("correo"), r.getString("observaciones"),
-                r.getInt("activo") == 1, Instant.parse(r.getString("creado_utc")));
+                r.getInt("activo") == 1, Instant.parse(r.getString("creado_utc")), r.getInt("version"));
     }
 
     private static String normalizar(String texto) {

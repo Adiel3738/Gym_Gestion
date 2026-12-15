@@ -1,5 +1,6 @@
 package mx.gestiongym.aplicacion;
 
+import java.time.Instant;
 import java.util.List;
 import mx.gestiongym.dominio.DatosSocio;
 import mx.gestiongym.dominio.Socio;
@@ -9,12 +10,15 @@ public interface SocioRepositorio {
     /** Registra al socio y le asigna el siguiente número de su gimnasio. */
     Socio crear(String idNegocio, DatosSocio datos);
 
-    /** Devuelve false si el socio no existe en ese gimnasio. */
-    boolean actualizar(String idNegocio, String idSocio, DatosSocio datos);
+    /** Devuelve false si el socio no existe en ese gimnasio o cambió desde que se leyó. */
+    boolean actualizar(String idNegocio, Socio leido, DatosSocio datos);
 
-    /** Devuelve false si el socio no existe en ese gimnasio. */
-    boolean cambiarEstado(String idNegocio, String idSocio, boolean activo);
+    /** Devuelve false si el socio no existe en ese gimnasio o cambió desde que se leyó. */
+    boolean cambiarEstado(String idNegocio, Socio leido, boolean activo);
 
     /** Busca por nombre, número exacto o parte del teléfono. */
     List<Socio> buscar(String idNegocio, String texto, boolean incluirInactivos, int limite);
+
+    /** Cuenta a los activos, las altas desde una fecha y devuelve los registros más recientes. */
+    ResumenSocios resumen(String idNegocio, Instant altasDesde, int limiteRecientes);
 }

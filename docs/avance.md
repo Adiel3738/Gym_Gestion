@@ -11,5 +11,9 @@
 - [x] Alta, búsqueda, edición, baja lógica y reactivación
 - [ ] Bitácora de cambios (requiere usuarios; se hará en la etapa 3)
 
+## Revisión conjunta
+- [x] Diseño de referencia con panel de inicio y modo oscuro
+- [x] Ediciones simultáneas, respaldo previo a migrar y registro de errores
+
 ## Siguiente: usuarios y acceso
 - [ ] Administrador y empleado, contraseñas protegidas y permisos

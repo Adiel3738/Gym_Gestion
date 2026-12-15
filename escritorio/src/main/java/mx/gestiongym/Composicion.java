@@ -2,6 +2,7 @@ package mx.gestiongym;
 
 import java.io.IOException;
 import java.nio.file.Path;
+import java.sql.SQLException;
 import mx.gestiongym.aplicacion.NegocioServicio;
 import mx.gestiongym.aplicacion.Servicios;
 import mx.gestiongym.aplicacion.SocioServicio;
@@ -15,7 +16,7 @@ public final class Composicion {
     private Composicion() {
     }
 
-    public static Servicios abrir(Path carpeta) throws IOException {
+    public static Servicios abrir(Path carpeta) throws IOException, SQLException {
         BaseDatos base = new BaseDatos(carpeta);
         base.actualizar();
         var socios = new SocioRepositorioSqlite(base);

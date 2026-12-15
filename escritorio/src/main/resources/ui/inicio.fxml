@@ -21,15 +21,15 @@
                 <Icono nombre="socios"/>
                 <VBox><Label text="Socios activos" styleClass="fuerte"/><Label fx:id="sociosActivos" text="—" styleClass="cifra"/><Label fx:id="altasSemana" styleClass="detalle"/></VBox>
             </HBox>
-            <HBox styleClass="indicador, ambar" GridPane.columnIndex="1">
+            <HBox styleClass="indicador, futuro" GridPane.columnIndex="1">
                 <Icono nombre="calendario"/>
                 <VBox><Label text="Por vencer" styleClass="fuerte"/><Label text="—" styleClass="cifra"/><Label text="Próximamente" styleClass="detalle"/></VBox>
             </HBox>
-            <HBox styleClass="indicador, verde" GridPane.columnIndex="2">
+            <HBox styleClass="indicador, futuro" GridPane.columnIndex="2">
                 <Icono nombre="visitas"/>
                 <VBox><Label text="Visitas de hoy" styleClass="fuerte"/><Label text="—" styleClass="cifra"/><Label text="Próximamente" styleClass="detalle"/></VBox>
             </HBox>
-            <HBox styleClass="indicador, morado" GridPane.columnIndex="3">
+            <HBox styleClass="indicador, futuro" GridPane.columnIndex="3">
                 <Icono nombre="pagos"/>
                 <VBox><Label text="Ingresos de hoy" styleClass="fuerte"/><Label text="—" styleClass="cifra"/><Label text="Próximamente" styleClass="detalle"/></VBox>
             </HBox>

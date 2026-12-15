@@ -62,9 +62,13 @@
 .fila { -fx-spacing: 12; -fx-alignment: center-left; }
 .fecha { -fx-alignment: center; -fx-spacing: 8; -fx-padding: 6 14; -fx-background-color: -suave; -fx-background-radius: 10; }
 .tarjeta { -fx-background-color: -linea, -tarjeta; -fx-background-insets: 0, 1; -fx-background-radius: 14, 13; -fx-padding: 18; -fx-spacing: 14; }
-.pendiente { -fx-alignment: center; -fx-spacing: 8; -fx-min-height: 110; }
+.pendiente { -fx-alignment: center; -fx-spacing: 8; -fx-min-height: 80; }
 .pendiente .trazo { -fx-stroke: -gris; }
 .indicador { -fx-background-radius: 14; -fx-padding: 16; -fx-spacing: 14; }
+/* Módulos sin terminar: al activarlos, cambiar "futuro" por su color (ambar, verde o morado). */
+.indicador.futuro { -fx-background-color: -suave; }
+.indicador.futuro .label { -fx-text-fill: -gris; }
+.indicador.futuro .trazo { -fx-stroke: -gris; }
 .cifra { -fx-font-size: 26px; -fx-font-weight: bold; }
 .detalle { -fx-font-size: 12.5px; }
 .azul { -fx-background-color: -azul; } .ambar { -fx-background-color: -ambar; } .verde { -fx-background-color: -verde; } .morado { -fx-background-color: -morado; }

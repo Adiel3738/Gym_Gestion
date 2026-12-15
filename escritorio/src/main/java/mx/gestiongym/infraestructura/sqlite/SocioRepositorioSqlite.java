@@ -11,6 +11,7 @@ import java.util.UUID;
 import mx.gestiongym.aplicacion.DatosException;
 import mx.gestiongym.aplicacion.Movimiento;
 import mx.gestiongym.aplicacion.ResumenSocios;
+import mx.gestiongym.aplicacion.ReporteAltas;
 import mx.gestiongym.aplicacion.SocioRepositorio;
 import mx.gestiongym.dominio.DatosSocio;
 import mx.gestiongym.dominio.Socio;
@@ -157,6 +158,26 @@ public class SocioRepositorioSqlite implements SocioRepositorio {
                 }
                 r.next();
                 return new ResumenSocios(r.getInt(1), r.getInt(2), recientes);
+            }
+        } catch (SQLException e) {
+            throw new DatosException(e);
+        }
+    }
+
+    @Override
+    public ReporteAltas reporteAltas(String idNegocio, Instant desde, Instant hastaExclusivo) {
+        String sql = """
+                SELECT COUNT(*), COALESCE(SUM(activo), 0) FROM socios
+                WHERE id_negocio = ? AND creado_utc >= ? AND creado_utc < ?
+                """;
+        try (var c = base.conectar(); var s = c.prepareStatement(sql)) {
+            s.setString(1, idNegocio);
+            // Los límites a medianoche incluyen las fracciones del primer segundo de cada día.
+            s.setString(2, desde.toString().replace("Z", ""));
+            s.setString(3, hastaExclusivo.toString().replace("Z", ""));
+            try (var r = s.executeQuery()) {
+                r.next();
+                return new ReporteAltas(r.getInt(1), r.getInt(2));
             }
         } catch (SQLException e) {
             throw new DatosException(e);

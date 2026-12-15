@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+<?import mx.gestiongym.presentacion.Icono?>
+<ScrollPane fitToWidth="true" xmlns:fx="http://javafx.com/fxml">
+    <VBox styleClass="contenido">
+        <Label text="Altas de socios" styleClass="titulo"/>
+        <Label text="Consulta cuántos socios se registraron en un periodo y cuántos siguen activos." wrapText="true" styleClass="secundario"/>
+        <VBox styleClass="tarjeta">
+            <Label text="Periodo de alta" styleClass="encabezado"/>
+            <FlowPane hgap="16" vgap="10" alignment="BOTTOM_LEFT">
+                <VBox spacing="4"><Label text="Desde"/><DatePicker fx:id="desde" editable="false" prefWidth="160" accessibleText="Fecha inicial"/></VBox>
+                <VBox spacing="4"><Label text="Hasta"/><DatePicker fx:id="hasta" editable="false" prefWidth="160" accessibleText="Fecha final"/></VBox>
+                <Button fx:id="consultar" text="Consultar" onAction="#actualizar" styleClass="principal"/>
+            </FlowPane>
+        </VBox>
+        <FlowPane hgap="12" vgap="12">
+            <HBox styleClass="indicador, azul" prefWidth="185">
+                <Icono nombre="socios"/>
+                <VBox><Label text="Total de altas" styleClass="fuerte"/><Label fx:id="totalAltas" text="—" styleClass="cifra"/></VBox>
+            </HBox>
+            <HBox styleClass="indicador, verde" prefWidth="185">
+                <Icono nombre="visitas"/>
+                <VBox><Label text="Activos hoy" styleClass="fuerte"/><Label fx:id="altasActivas" text="—" styleClass="cifra"/></VBox>
+            </HBox>
+            <HBox styleClass="indicador, ambar" prefWidth="185">
+                <Icono nombre="reloj"/>
+                <VBox><Label text="Inactivos hoy" styleClass="fuerte"/><Label fx:id="altasInactivas" text="—" styleClass="cifra"/></VBox>
+            </HBox>
+        </FlowPane>
+        <Label fx:id="aviso" wrapText="true" styleClass="secundario"/>
+    </VBox>
+</ScrollPane>

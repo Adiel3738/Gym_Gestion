@@ -30,6 +30,10 @@ public class PrincipalController {
     private final Servicios.DeSesion sesion;
     private final Runnable alSalir;
     private final InicioController inicio;
+    private final Negocio negocio;
+    private final ReportesController reportes;
+    private Parent vistaReportes;
+    private Parent vistaConfiguracion;
     private final SociosController socios;
     private final EmpleadosController empleados;
     private final BitacoraController bitacora;
@@ -48,12 +52,16 @@ public class PrincipalController {
     @FXML private Button irSocios;
     @FXML private Button irEmpleados;
     @FXML private Button irBitacora;
+    @FXML private Button irReportes;
+    @FXML private Button irConfiguracion;
     @FXML private MenuButton menuUsuario;
     @FXML private MenuItem opcionCodigo;
     @FXML private ToggleButton modoOscuro;
 
     PrincipalController(Negocio negocio, Servicios.DeSesion sesion, Runnable alSalir) {
         this.sesion = sesion;
+        this.negocio = negocio;
+        reportes = new ReportesController(sesion.socios());
         this.alSalir = alSalir;
         inicio = new InicioController(this, negocio, sesion.socios());
         socios = new SociosController(this, sesion.socios(), puede(Permiso.CAMBIAR_ESTADO_SOCIOS));
@@ -67,6 +75,10 @@ public class PrincipalController {
         vistaSocios = Vistas.cargar("socios", socios);
         vistaEmpleados = Vistas.cargar("empleados", empleados);
         vistaBitacora = Vistas.cargar("bitacora", bitacora);
+        vistaReportes = Vistas.cargar("reportes", reportes);
+        vistaConfiguracion = Vistas.cargar("configuracion", new ConfiguracionController(
+                negocio, sesion.usuario(), modoOscuro.selectedProperty(), this::cambiarContrasena));
+        permitir(irReportes, Permiso.VER_REPORTES);
         permitir(irEmpleados, Permiso.GESTIONAR_USUARIOS);
         permitir(irBitacora, Permiso.VER_BITACORA);
         opcionCodigo.setVisible(puede(Permiso.GESTIONAR_USUARIOS));
@@ -121,6 +133,17 @@ public class PrincipalController {
     private void mostrarBitacora() {
         bitacora.actualizar();
         mostrar(vistaBitacora, irBitacora, "Bitácora");
+    }
+
+    @FXML
+    private void mostrarReportes() {
+        mostrar(vistaReportes, irReportes, "Reportes");
+        reportes.actualizar();
+    }
+
+    @FXML
+    private void mostrarConfiguracion() {
+        mostrar(vistaConfiguracion, irConfiguracion, "Configuración");
     }
 
     @FXML
@@ -204,7 +227,7 @@ public class PrincipalController {
     private void mostrar(Parent vista, Button opcion, String titulo) {
         contenido.getChildren().setAll(vista);
         seccion.setText(titulo);
-        for (Button b : List.of(irInicio, irSocios, irEmpleados, irBitacora)) {
+        for (Button b : List.of(irInicio, irSocios, irEmpleados, irBitacora, irReportes, irConfiguracion)) {
             b.pseudoClassStateChanged(ACTIVA, b == opcion);
         }
     }

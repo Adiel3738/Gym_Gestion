@@ -19,6 +19,8 @@ public interface SocioRepositorio {
     /** Busca por nombre, número exacto o parte del teléfono. */
     List<Socio> buscar(String idNegocio, String texto, boolean incluirInactivos, int limite);
 
+    ReporteAltas reporteAltas(String idNegocio, Instant desde, Instant hastaExclusivo);
+
     /** Cuenta a los activos, las altas desde una fecha y devuelve los registros más recientes. */
     ResumenSocios resumen(String idNegocio, Instant altasDesde, int limiteRecientes);
 }

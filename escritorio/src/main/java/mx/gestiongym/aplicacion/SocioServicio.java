@@ -35,6 +35,16 @@ public class SocioServicio {
         return socios.resumen(sesion.idNegocio(), lunes.atStartOfDay(ZoneId.systemDefault()).toInstant(), 3);
     }
 
+    public ReporteAltas reporteAltas(LocalDate desde, LocalDate hasta) {
+        sesion.exigir(Permiso.VER_REPORTES);
+        if (desde == null || hasta == null || hasta.isBefore(desde) || hasta.equals(LocalDate.MAX)) {
+            throw new ValidacionException("Selecciona un periodo válido; la fecha final debe ser igual o posterior a la inicial.");
+        }
+        ZoneId zona = ZoneId.systemDefault();
+        return socios.reporteAltas(sesion.idNegocio(), desde.atStartOfDay(zona).toInstant(),
+                hasta.plusDays(1).atStartOfDay(zona).toInstant());
+    }
+
     public Socio registrar(DatosSocio datos) {
         Usuario actor = sesion.exigir(Permiso.ATENDER_SOCIOS);
         return socios.crear(sesion.idNegocio(), datos,

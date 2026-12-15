@@ -75,6 +75,14 @@ class FlujoSociosTest {
         escribir("#busqueda", "maria");
         esperar(() -> tabla().getItems().size() == 1);
 
+        pulsar("#irReportes");
+        esperar(() -> nodo("#totalAltas") != null && texto("#totalAltas").equals("1"));
+        assertEquals("0", enVentana(() -> texto("#altasInactivas")));
+        pulsar("#irConfiguracion");
+        assertEquals("Gym Prueba", enVentana(() -> texto("#gimnasio")));
+        pulsar("#cambiarClave");
+        esperar(() -> nodo("#actual") != null);
+        pulsar("#cancelarHoja");
         pulsar("#irEmpleados");
         esperar(() -> nodo("#nuevaCuenta") != null);
         pulsar("#nuevaCuenta");
@@ -95,6 +103,7 @@ class FlujoSociosTest {
         pulsar("#guardarHoja");
         esperar(() -> nodo("#irSocios") != null);
         assertFalse(enVentana(() -> nodo("#irEmpleados").isVisible() || nodo("#irBitacora").isVisible()));
+        assertFalse(enVentana(() -> nodo("#irReportes").isVisible()));
         pulsar("#irSocios");
         esperar(() -> tabla() != null && tabla().getItems().size() == 1);
         assertFalse(enVentana(() -> nodo("#estado").isVisible()));

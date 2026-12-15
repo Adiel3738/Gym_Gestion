@@ -18,11 +18,11 @@
                 <HBox styleClass="opcion-futura"><Icono nombre="membresias"/><Label minWidth="-Infinity" text="Membresías"/><Region HBox.hgrow="ALWAYS"/><Label minWidth="-Infinity" text="Pronto" styleClass="pronto"/></HBox>
                 <HBox styleClass="opcion-futura"><Icono nombre="visitas"/><Label minWidth="-Infinity" text="Visitas"/><Region HBox.hgrow="ALWAYS"/><Label minWidth="-Infinity" text="Pronto" styleClass="pronto"/></HBox>
                 <HBox styleClass="opcion-futura"><Icono nombre="pagos"/><Label minWidth="-Infinity" text="Pagos"/><Region HBox.hgrow="ALWAYS"/><Label minWidth="-Infinity" text="Pronto" styleClass="pronto"/></HBox>
-                <HBox styleClass="opcion-futura"><Icono nombre="reportes"/><Label minWidth="-Infinity" text="Reportes"/><Region HBox.hgrow="ALWAYS"/><Label minWidth="-Infinity" text="Pronto" styleClass="pronto"/></HBox>
+                <Button fx:id="irReportes" text="Reportes" maxWidth="Infinity" onAction="#mostrarReportes" styleClass="opcion"><graphic><Icono nombre="reportes"/></graphic></Button>
                 <Region styleClass="separador"/>
                 <Button fx:id="irEmpleados" text="Empleados" maxWidth="Infinity" onAction="#mostrarEmpleados" styleClass="opcion"><graphic><Icono nombre="empleados"/></graphic></Button>
                 <Button fx:id="irBitacora" text="Bitácora" maxWidth="Infinity" onAction="#mostrarBitacora" styleClass="opcion"><graphic><Icono nombre="bitacora"/></graphic></Button>
-                <HBox styleClass="opcion-futura"><Icono nombre="configuracion"/><Label minWidth="-Infinity" text="Configuración"/><Region HBox.hgrow="ALWAYS"/><Label minWidth="-Infinity" text="Pronto" styleClass="pronto"/></HBox>
+                <Button fx:id="irConfiguracion" text="Configuración" maxWidth="Infinity" onAction="#mostrarConfiguracion" styleClass="opcion"><graphic><Icono nombre="configuracion"/></graphic></Button>
                 <Region VBox.vgrow="ALWAYS"/>
                 <HBox styleClass="tema">
                     <Icono nombre="tema"/><Label text="Modo oscuro"/><Region HBox.hgrow="ALWAYS"/>

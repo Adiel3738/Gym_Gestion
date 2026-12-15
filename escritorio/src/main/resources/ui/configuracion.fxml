@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+<?import mx.gestiongym.presentacion.Icono?>
+<ScrollPane fitToWidth="true" xmlns:fx="http://javafx.com/fxml">
+    <VBox styleClass="contenido">
+        <Label text="Configuración del puesto" styleClass="titulo"/>
+        <VBox styleClass="tarjeta">
+            <HBox styleClass="fila"><Icono nombre="tema"/><Label text="Apariencia" styleClass="encabezado"/></HBox>
+            <CheckBox fx:id="temaOscuro" text="Usar modo oscuro"/>
+            <Label text="Se guarda para tu usuario de Windows en este equipo." wrapText="true" styleClass="secundario"/>
+        </VBox>
+        <VBox styleClass="tarjeta">
+            <HBox styleClass="fila"><Icono nombre="empleados"/><Label text="Mi cuenta" styleClass="encabezado"/></HBox>
+            <Label fx:id="gimnasio" styleClass="fuerte"/>
+            <Label fx:id="cuenta" styleClass="secundario"/>
+            <Button fx:id="cambiarClave" text="Cambiar mi contraseña" onAction="#cambiarClave"/>
+        </VBox>
+    </VBox>
+</ScrollPane>

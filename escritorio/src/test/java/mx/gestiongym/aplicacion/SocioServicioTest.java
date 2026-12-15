@@ -114,6 +114,28 @@ class SocioServicioTest {
     }
 
     @Test
+    void reporteRespetaPeriodoEstadoYNegocio() throws Exception {
+        var dia = java.time.LocalDate.of(2025, 5, 10);
+        var inicio = dia.atStartOfDay(java.time.ZoneId.systemDefault()).toInstant();
+        var fin = dia.plusDays(1).atStartOfDay(java.time.ZoneId.systemDefault()).toInstant();
+        Socio primero = servicio.registrar(datos("Primero", null));
+        Socio ultimo = servicio.registrar(datos("Último", null));
+        Socio posterior = servicio.registrar(datos("Posterior", null));
+        Socio ajeno = para("Otro gimnasio").registrar(datos("Ajeno", null));
+        servicio.cambiarEstado(ultimo, false);
+        try (var c = base.conectar(); var s = c.prepareStatement("UPDATE socios SET creado_utc = ? WHERE id_socio = ?")) {
+            var fechas = java.util.Map.of(primero, inicio, ultimo, fin.minusNanos(1), posterior, fin, ajeno, inicio);
+            for (var entrada : fechas.entrySet()) {
+                s.setString(1, entrada.getValue().toString());
+                s.setString(2, entrada.getKey().id());
+                s.executeUpdate();
+            }
+        }
+        assertEquals(new ReporteAltas(2, 1), servicio.reporteAltas(dia, dia));
+        assertThrows(ValidacionException.class, () -> servicio.reporteAltas(dia, dia.minusDays(1)));
+    }
+
+    @Test
     void rechazaDatosInvalidos() {
         assertThrows(ValidacionException.class, () -> servicio.registrar(datos("  ", null)));
         assertThrows(ValidacionException.class, () -> servicio.registrar(datos("Juan", "123")));

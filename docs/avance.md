@@ -20,5 +20,9 @@
 - [x] Recuperación de la cuenta del administrador y bloqueo por intentos
 - [x] Administración de cuentas y consulta de la bitácora
 
+## Reportes y configuración del puesto
+- [x] Reporte de altas por periodo para administradores, con el estado actual de los socios registrados.
+- [x] Configuración de apariencia por usuario de Windows y cambio de contraseña de la cuenta activa.
+
 ## Siguiente: planes y membresías
 - [ ] Requiere las reglas 1 a 4 de `decisiones.md`

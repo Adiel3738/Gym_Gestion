@@ -41,8 +41,11 @@ public class Navegador {
             Servicios servicios = abrir.call();
             return new Arranque(servicios, servicios.negocios().actual());
         }, a -> a.negocio().ifPresentOrElse(n -> pedirAcceso(a.servicios(), n, null),
-                () -> mostrar(Vistas.cargar("bienvenida", new BienvenidaController(a.servicios().negocios(),
-                        n -> pedirAcceso(a.servicios(), n, null))))),
+                () -> {
+                    Firma.enVentana(escena, new Negocio("", "Gimnasio")); // Mientras se escribe el nombre real.
+                    mostrar(Vistas.cargar("bienvenida", new BienvenidaController(a.servicios().negocios(),
+                            n -> pedirAcceso(a.servicios(), n, null))));
+                }),
                 error -> mostrar(aviso("No se pudo preparar la base de datos. "
                         + "Cierra el programa y vuelve a intentarlo. Si continúa, solicita soporte.")));
     }

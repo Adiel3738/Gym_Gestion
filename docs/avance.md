@@ -54,7 +54,14 @@
 - [x] El nombre y el logo del gimnasio identifican el menú, el acceso y la ventana; el nombre del programa no aparece.
 - [x] El perfil también se incluye en el respaldo web.
 
+## Importación de socios
+- [x] Lista desde Excel, CSV o texto pegado, con revisión antes de guardar
+- [x] Conserva hasta cuándo pagó cada socio, sin contarlo como ingreso ni como alta nueva
+- [x] Copia de la base antes de importar; se guardan todos o ninguno
+
+## Instalador
+- [x] Instalador de Windows con su propio Java
+
 ## Siguiente
 - [ ] Impresión de tickets
-- [ ] Instalador de Windows
 - [ ] Consulta web y restauración desde el servidor

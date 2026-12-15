@@ -16,12 +16,12 @@ class BaseDatosTest {
     @Test
     void conservaLosDatosAlVolverAAbrir() throws Exception {
         BaseDatos base = new BaseDatos(carpeta);
-        assertEquals("11", base.actualizar());
+        assertEquals("12", base.actualizar());
         try (Connection c = base.conectar(); Statement s = c.createStatement()) {
             s.executeUpdate("INSERT INTO negocios (id_negocio, nombre, telefono, creado_utc) VALUES ('n1', 'Gym Prueba', NULL, '2026-12-14T00:00:00Z')");
         }
         BaseDatos reabierta = new BaseDatos(carpeta);
-        assertEquals("11", reabierta.actualizar());
+        assertEquals("12", reabierta.actualizar());
         try (Connection c = reabierta.conectar(); Statement s = c.createStatement();
              var r = s.executeQuery("SELECT nombre FROM negocios")) {
             assertTrue(r.next());
@@ -50,7 +50,7 @@ class BaseDatosTest {
         try (Connection c = base.conectar(); Statement s = c.createStatement()) {
             s.executeUpdate("INSERT INTO negocios (id_negocio, nombre, creado_utc) VALUES ('n1', 'Gym', 'x')");
         }
-        assertEquals("11", base.actualizar());
+        assertEquals("12", base.actualizar());
         base.actualizar(); // Sin cambios pendientes no debe crear otro respaldo.
 
         try (var copias = java.nio.file.Files.list(carpeta.resolve("respaldos"))) {

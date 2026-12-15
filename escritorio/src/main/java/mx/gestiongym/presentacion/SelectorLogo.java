@@ -76,12 +76,15 @@ final class SelectorLogo extends VBox {
     }
 
     static void mostrar(StackPane vista, String logo) {
+        mostrar(vista, logo, 2); // Al doble, para que se vea nítido en pantallas con escala.
+    }
+
+    static void mostrar(StackPane vista, String logo, int detalle) {
         vista.getStyleClass().removeAll("con-logo", "con-logo-claro");
         if (logo != null) {
             int lado = vista.getStyleClass().contains("grande") ? 52 : 40;
-            // Al doble de tamaño y suavizado, para que se vea nítido en pantallas con escala.
             Image imagen = new Image(new ByteArrayInputStream(Base64.getDecoder().decode(logo)),
-                    lado * 2, lado * 2, true, true);
+                    lado * detalle, lado * detalle, true, true);
             if (!imagen.isError()) {
                 ImageView icono = new ImageView(imagen);
                 icono.setPreserveRatio(true);

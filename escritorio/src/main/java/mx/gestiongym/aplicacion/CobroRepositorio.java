@@ -8,7 +8,7 @@ import mx.gestiongym.dominio.FormaPago;
 
 public interface CobroRepositorio {
 
-    /** La que vence más tarde entre las que no se cancelaron. */
+    /** La que vence más tarde entre las que no se cancelaron y la que ya tenía pagada al importarlo. */
     Optional<UltimaMembresia> ultimaMembresia(String idNegocio, String idSocio);
 
     /**

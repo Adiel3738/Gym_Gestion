@@ -7,6 +7,7 @@
         <Label text="Directorio de socios" styleClass="titulo"/>
         <Region HBox.hgrow="ALWAYS"/>
         <CheckBox fx:id="verInactivos" text="Ver inactivos" minWidth="-Infinity"/>
+        <Button fx:id="importar" text="Importar socios" minWidth="-Infinity" onAction="#importarSocios"/>
         <Button fx:id="nuevo" text="Nuevo socio" minWidth="-Infinity" onAction="#nuevoSocio" styleClass="principal"><graphic><Icono nombre="socio-nuevo"/></graphic></Button>
     </HBox>
     <VBox styleClass="tarjeta, tarjeta-tabla" VBox.vgrow="ALWAYS">

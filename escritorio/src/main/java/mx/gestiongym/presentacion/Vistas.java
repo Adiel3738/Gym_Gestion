@@ -56,9 +56,9 @@ final class Vistas {
     static Label estado(String valor) {
         Label etiqueta = new Label(valor);
         etiqueta.getStyleClass().addAll("pastilla", switch (valor) {
-            case "Activo", "Vigente", "Cobrado", "Socio" -> "verde";
-            case "No pagado", "Cancelado" -> "roja";
-            case "Visita suelta" -> "morada";
+            case "Activo", "Vigente", "Cobrado", "Socio", "Listo" -> "verde";
+            case "No pagado", "Cancelado", "Corregir" -> "roja";
+            case "Visita suelta", "Revisar" -> "morada";
             default -> "neutra";
         });
         return etiqueta;

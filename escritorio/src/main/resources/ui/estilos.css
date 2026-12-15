@@ -126,6 +126,7 @@
 /* Tabla */
 .tarjeta-tabla { -fx-padding: 8; -fx-spacing: 0; }
 .table-view { -fx-background-color: transparent; -fx-padding: 0; -fx-fixed-cell-size: 52; -fx-table-cell-border-color: transparent; }
+.renglones-altos { -fx-fixed-cell-size: -1; }
 .table-view .column-header-background, .table-view .column-header, .table-view .filler { -fx-background-color: transparent; -fx-size: 40; }
 .table-view .column-header .label { -fx-alignment: center-left; -fx-text-fill: -gris; -fx-font-size: 12.5px; -fx-font-weight: normal; -fx-padding: 0 12; }
 .table-cell { -fx-background-color: transparent; -fx-border-width: 0; -fx-alignment: center-left; -fx-padding: 0 12; -fx-text-fill: -texto; -fx-graphic-text-gap: 12; }

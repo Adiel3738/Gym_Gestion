@@ -124,6 +124,23 @@ class EventosTest {
     }
 
     @Test
+    void guardaHastaCuandoPagoUnSocioImportado() throws Exception {
+        String socio = """
+                {"id":"%s","tabla":"socios","registro":"%s","creado":"2026-12-15T18:00:00.123Z","datos":{"numero":7,
+                 "nombre":"Ana","telefono":null,"correo":null,"observaciones":null,"activo":1,
+                 "creado_utc":"2026-12-15T18:00:00.123456789Z","version":1,"importado":1,"vigente_hasta":%s}}""";
+        String anterior = socio.formatted(id(), UUID.randomUUID(), "null")
+                .replace(",\"importado\":1,\"vigente_hasta\":null", "");
+        assertEquals(204, enviar(clave, gym, lote(socio.formatted(id(), UUID.randomUUID(), "\"2026-12-20\""),
+                socio.formatted(id(), UUID.randomUUID(), "null"), anterior)));
+        assertEquals(1, bd.queryForObject("SELECT COUNT(*) FROM socios WHERE id_negocio = ? AND importado = 1 "
+                + "AND vigente_hasta = '2026-12-20'", Integer.class, gym));
+        assertEquals(1, bd.queryForObject("SELECT COUNT(*) FROM socios WHERE id_negocio = ? AND importado = 0 "
+                + "AND vigente_hasta IS NULL", Integer.class, gym));
+        assertEquals(3, contar("socios", gym));
+    }
+
+    @Test
     void unLoteConUnErrorNoGuardaNada() throws Exception {
         String bueno = plan(id(), UUID.randomUUID().toString(), "Mensual", 1);
         for (String malo : new String[] {bueno.replace("planes", "claves"), bueno.replace("45000", "\"gratis\""),

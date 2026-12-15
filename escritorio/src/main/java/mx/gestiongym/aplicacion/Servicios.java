@@ -13,7 +13,8 @@ public record Servicios(NegocioServicio negocios, Function<Negocio, AccesoServic
     public record DeSesion(Sesion sesion, AccesoServicio acceso, SocioServicio socios,
                            UsuarioServicio usuarios, BitacoraServicio bitacora, PlanServicio planes,
                            CobroServicio cobros, VisitaServicio visitas, ReporteServicio reportes,
-                           RespaldoServicio respaldos, PerfilGimnasioServicio perfilGimnasio) {
+                           RespaldoServicio respaldos, PerfilGimnasioServicio perfilGimnasio,
+                           ImportacionServicio importacion) {
 
         public Autenticado autenticado() {
             return sesion.autenticado();

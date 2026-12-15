@@ -17,7 +17,8 @@ import tools.jackson.databind.JsonNode;
 enum Tabla {
     NEGOCIOS("nombre:T telefono:T direccion:T logo:T precio_visita_centavos:N creado_utc:M version_perfil:N"),
     USUARIOS("nombre:T acceso:T rol:T activo:N creado_utc:M"),
-    SOCIOS("numero:N nombre:T telefono:T correo:T observaciones:T activo:N creado_utc:M version:N"),
+    SOCIOS("numero:N nombre:T telefono:T correo:T observaciones:T activo:N creado_utc:M version:N importado:N "
+            + "vigente_hasta:D"),
     PLANES("nombre:T precio_centavos:N duracion:T activo:N creado_utc:M version:N"),
     PAGOS("folio:N concepto:T total_centavos:N forma:T id_usuario:T cobrado_utc:M cancelado_utc:M cancelado_por:T "
             + "motivo_cancelacion:T"),
@@ -61,6 +62,14 @@ enum Tabla {
         columnas.forEach((columna, tipo) -> {
             JsonNode valor = datos.get(columna);
             if (valor == null) { // Falta, que no es lo mismo que venir en null.
+                if (this == SOCIOS && columna.equals("importado")) {
+                    valores.add(0);
+                    return;
+                }
+                if (this == SOCIOS && columna.equals("vigente_hasta")) {
+                    valores.add(null);
+                    return;
+                }
                 throw new EventoInvalidoException("Falta " + nombre() + "." + columna);
             }
             valores.add(valor.isNull() ? null : convertir(tipo, valor));

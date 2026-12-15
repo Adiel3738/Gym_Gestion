@@ -1,28 +1,32 @@
 package mx.gestiongym.infraestructura.sqlite;
 
+import java.io.IOException;
+import java.sql.Connection;
 import java.sql.ResultSet;
 import java.sql.SQLException;
-import java.text.Normalizer;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Locale;
 import java.util.UUID;
 import mx.gestiongym.aplicacion.DatosException;
 import mx.gestiongym.aplicacion.Movimiento;
 import mx.gestiongym.aplicacion.ResumenSocios;
 import mx.gestiongym.aplicacion.ReporteAltas;
+import mx.gestiongym.aplicacion.SocioImportado;
 import mx.gestiongym.aplicacion.SocioRepositorio;
 import mx.gestiongym.dominio.DatosSocio;
 import mx.gestiongym.dominio.Socio;
+import mx.gestiongym.dominio.Texto;
 
 public class SocioRepositorioSqlite implements SocioRepositorio {
 
+    /** Pagado hasta lo último que cobró el programa o lo que ya tenía pagado al importarlo. */
     static final String COLUMNAS = """
             id_socio, numero, nombre, telefono, correo, observaciones, activo, creado_utc, version,
-            (SELECT MAX(m.vence) FROM membresias m JOIN pagos p ON p.id_pago = m.id_pago
-             WHERE m.id_socio = socios.id_socio AND p.cancelado_utc IS NULL) AS pagado_hasta""";
+            NULLIF(MAX(COALESCE(vigente_hasta, ''), COALESCE(
+                (SELECT MAX(m.vence) FROM membresias m JOIN pagos p ON p.id_pago = m.id_pago
+                 WHERE m.id_socio = socios.id_socio AND p.cancelado_utc IS NULL), '')), '') AS pagado_hasta""";
 
     private final BaseDatos base;
 
@@ -49,8 +53,8 @@ public class SocioRepositorioSqlite implements SocioRepositorio {
                 s.setString(5, d.correo());
                 s.setString(6, d.observaciones());
                 s.setString(7, Instant.now().toString());
-                s.setString(8, normalizar(d.nombre()));
-                s.setString(9, soloDigitos(d.telefono()));
+                s.setString(8, Texto.normalizar(d.nombre()));
+                s.setString(9, Texto.soloDigitos(d.telefono()));
                 s.setString(10, idNegocio);
                 s.executeUpdate();
             }
@@ -62,6 +66,44 @@ public class SocioRepositorioSqlite implements SocioRepositorio {
                     return leer(r);
                 }
             }
+        });
+    }
+
+    @Override
+    public boolean importar(String idNegocio, List<SocioImportado> nuevos, List<Socio> revisados, Movimiento m) {
+        try {
+            base.respaldar("antes-de-importar");
+        } catch (IOException | SQLException e) {
+            throw new DatosException(e);
+        }
+        return base.enTransaccion(c -> {
+            if (!buscar(c, idNegocio, "", true, Integer.MAX_VALUE).equals(revisados)) {
+                return false;
+            }
+            try (var s = c.prepareStatement("""
+                    INSERT INTO socios (id_socio, id_negocio, numero, nombre, telefono, correo, observaciones,
+                                        creado_utc, nombre_busqueda, telefono_busqueda, importado, vigente_hasta)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?)
+                    """)) {
+                String ahora = Instant.now().toString();
+                for (SocioImportado n : nuevos) {
+                    DatosSocio d = n.datos();
+                    s.setString(1, UUID.randomUUID().toString());
+                    s.setString(2, idNegocio);
+                    s.setInt(3, n.numero());
+                    s.setString(4, d.nombre());
+                    s.setString(5, d.telefono());
+                    s.setString(6, d.correo());
+                    s.setString(7, d.observaciones());
+                    s.setString(8, ahora);
+                    s.setString(9, Texto.normalizar(d.nombre()));
+                    s.setString(10, Texto.soloDigitos(d.telefono()));
+                    s.setString(11, n.vigenteHasta() == null ? null : n.vigenteHasta().toString());
+                    s.executeUpdate();
+                }
+            }
+            BitacoraRepositorioSqlite.anotar(c, idNegocio, idNegocio, m);
+            return true;
         });
     }
 
@@ -78,8 +120,8 @@ public class SocioRepositorioSqlite implements SocioRepositorio {
                 s.setString(2, d.telefono());
                 s.setString(3, d.correo());
                 s.setString(4, d.observaciones());
-                s.setString(5, normalizar(d.nombre()));
-                s.setString(6, soloDigitos(d.telefono()));
+                s.setString(5, Texto.normalizar(d.nombre()));
+                s.setString(6, Texto.soloDigitos(d.telefono()));
                 s.setString(7, leido.id());
                 s.setString(8, idNegocio);
                 s.setInt(9, leido.version());
@@ -112,7 +154,16 @@ public class SocioRepositorioSqlite implements SocioRepositorio {
 
     @Override
     public List<Socio> buscar(String idNegocio, String texto, boolean incluirInactivos, int limite) {
-        String digitos = texto.matches("[\\d\\s()+-]+") ? soloDigitos(texto) : "";
+        try (var c = base.conectar()) {
+            return buscar(c, idNegocio, texto, incluirInactivos, limite);
+        } catch (SQLException e) {
+            throw new DatosException(e);
+        }
+    }
+
+    private static List<Socio> buscar(Connection c, String idNegocio, String texto, boolean incluirInactivos,
+                                      int limite) throws SQLException {
+        String digitos = texto.matches("[\\d\\s()+-]+") ? Texto.soloDigitos(texto) : "";
         String sql = "SELECT " + COLUMNAS + " " + """
                 FROM socios
                 WHERE id_negocio = ? AND (activo = 1 OR ?)
@@ -120,10 +171,10 @@ public class SocioRepositorioSqlite implements SocioRepositorio {
                        OR (? <> '' AND (CAST(numero AS TEXT) = ? OR instr(telefono_busqueda, ?) > 0)))
                 ORDER BY nombre_busqueda, numero LIMIT ?
                 """;
-        try (var c = base.conectar(); var s = c.prepareStatement(sql)) {
+        try (var s = c.prepareStatement(sql)) {
             s.setString(1, idNegocio);
             s.setBoolean(2, incluirInactivos);
-            s.setString(3, normalizar(texto));
+            s.setString(3, Texto.normalizar(texto));
             s.setString(4, digitos);
             s.setString(5, digitos);
             s.setString(6, digitos);
@@ -135,8 +186,6 @@ public class SocioRepositorioSqlite implements SocioRepositorio {
                 }
                 return socios;
             }
-        } catch (SQLException e) {
-            throw new DatosException(e);
         }
     }
 
@@ -144,7 +193,7 @@ public class SocioRepositorioSqlite implements SocioRepositorio {
     public ResumenSocios resumen(String idNegocio, Instant altasDesde, int limiteRecientes, LocalDate hoy,
                                  LocalDate limite) {
         String conteo = """
-                SELECT COALESCE(SUM(activo), 0), COALESCE(SUM(creado_utc >= ?), 0)
+                SELECT COALESCE(SUM(activo), 0), COALESCE(SUM(importado = 0 AND creado_utc >= ?), 0)
                 FROM socios WHERE id_negocio = ?
                 """;
         String ultimos = "SELECT " + COLUMNAS
@@ -182,7 +231,7 @@ public class SocioRepositorioSqlite implements SocioRepositorio {
     public ReporteAltas reporteAltas(String idNegocio, Instant desde, Instant hastaExclusivo) {
         String sql = """
                 SELECT COUNT(*), COALESCE(SUM(activo), 0) FROM socios
-                WHERE id_negocio = ? AND creado_utc >= ? AND creado_utc < ?
+                WHERE id_negocio = ? AND importado = 0 AND creado_utc >= ? AND creado_utc < ?
                 """;
         try (var c = base.conectar(); var s = c.prepareStatement(sql)) {
             s.setString(1, idNegocio);
@@ -204,14 +253,5 @@ public class SocioRepositorioSqlite implements SocioRepositorio {
                 r.getString("telefono"), r.getString("correo"), r.getString("observaciones"),
                 r.getInt("activo") == 1, Instant.parse(r.getString("creado_utc")), r.getInt("version"),
                 hasta == null ? null : LocalDate.parse(hasta));
-    }
-
-    private static String normalizar(String texto) {
-        return Normalizer.normalize(texto, Normalizer.Form.NFD).replaceAll("\\p{M}", "")
-                .toLowerCase(Locale.ROOT).strip().replaceAll("\\s+", " ");
-    }
-
-    private static String soloDigitos(String texto) {
-        return texto == null ? "" : texto.replaceAll("\\D", "");
     }
 }

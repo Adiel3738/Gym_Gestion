@@ -4,6 +4,7 @@
 |---|:---:|:---:|
 | Buscar, registrar y editar socios | Sí | Sí |
 | Dar de baja o reactivar socios | Sí | No |
+| Importar una lista de socios | Sí | No |
 | Cobrar membresías | Sí | Sí |
 | Registrar entradas y cobrar visitas sueltas | Sí | Sí |
 | Crear planes y cambiar precios, también el de la visita suelta | Sí | No |

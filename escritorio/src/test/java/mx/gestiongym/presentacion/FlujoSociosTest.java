@@ -212,6 +212,16 @@ class FlujoSociosTest {
         assertTrue(enVentana(() -> ((MenuButton) nodo("#campana")).getItems().getFirst().isDisable()
                 && !nodo("#punto").isVisible()), "la mensualidad recién pagada no genera avisos");
 
+        // Importar: primero se revisa; lo repetido y lo que tiene errores no entra.
+        pulsar("#irSocios");
+        pulsar("#importar");
+        escribir("#lista", "Luis Pérez 5587654321\nMaría Gómez Ruiz\nEva 31/02/2027");
+        pulsar("#continuarImportar");
+        esperar(() -> nodo("#pasoRevision").isVisible());
+        assertTrue(enVentana(() -> texto("#resumen")).startsWith("Se importarán 1 de 3"));
+        pulsar("#continuarImportar");
+        esperar(() -> nodo("#lista") == null && tabla().getItems().size() == 2);
+
         // El empleado no ve las opciones del administrador.
         enVentana(() -> { ((MenuButton) nodo("#menuUsuario")).getItems().getLast().fire(); return null; });
         esperar(() -> nodo("#olvido") != null);
@@ -231,8 +241,8 @@ class FlujoSociosTest {
                 || nodo("#irMembresias").isVisible() || nodo("#irPagos").isVisible()
                 || nodo("#irReportes").isVisible()));
         pulsar("#irSocios");
-        esperar(() -> tabla() != null && tabla().getItems().size() == 1);
-        assertFalse(enVentana(() -> nodo("#estado").isVisible()));
+        esperar(() -> tabla() != null && tabla().getItems().size() == 2);
+        assertFalse(enVentana(() -> nodo("#estado").isVisible() || nodo("#importar").isVisible()));
         assertTrue(enVentana(() -> nodo("#cobrar").isVisible()));
 
         // Si le quitan el acceso con la sesión abierta, se cierra y no queda nada cargado.

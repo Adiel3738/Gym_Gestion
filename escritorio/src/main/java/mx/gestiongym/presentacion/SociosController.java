@@ -33,11 +33,13 @@ public class SociosController {
     private final SocioServicio servicio;
     private final CobroServicio cobros;
     private final boolean puedeCambiarEstado;
+    private final boolean puedeImportar;
     private final PauseTransition espera = new PauseTransition(Duration.millis(200));
     private String filtro = "";
     private int consulta;
 
     @FXML private CheckBox verInactivos;
+    @FXML private Button importar;
     @FXML private Button cobrar;
     @FXML private Button editar;
     @FXML private Button estado;
@@ -53,9 +55,10 @@ public class SociosController {
     @FXML private TableColumn<Socio, String> colEstado;
 
     SociosController(PrincipalController principal, SocioServicio servicio, CobroServicio cobros,
-                      boolean puedeCambiarEstado) {
+                      boolean puedeCambiarEstado, boolean puedeImportar) {
         this.cobros = cobros;
         this.puedeCambiarEstado = puedeCambiarEstado;
+        this.puedeImportar = puedeImportar;
         this.principal = principal;
         this.servicio = servicio;
     }
@@ -82,6 +85,8 @@ public class SociosController {
                 () -> seleccion.get() == null || seleccion.get().activo() ? "Dar de baja" : "Reactivar", seleccion));
         estado.setVisible(puedeCambiarEstado);
         estado.setManaged(puedeCambiarEstado);
+        importar.setVisible(puedeImportar);
+        importar.setManaged(puedeImportar);
         tabla.setRowFactory(t -> crearFila());
         espera.setOnFinished(e -> cargar(null));
         verInactivos.selectedProperty().addListener((o, antes, ahora) -> cargar(null));
@@ -187,6 +192,16 @@ public class SociosController {
             cargar(socio.id());
         });
         principal.abrirHoja(hoja);
+    }
+
+    void mostrarImportados(int total) {
+        mensaje.setText(total == 1 ? "Se importó 1 socio." : "Se importaron " + total + " socios.");
+        cargar(null);
+    }
+
+    @FXML
+    private void importarSocios() {
+        principal.abrirImportacion();
     }
 
     @FXML

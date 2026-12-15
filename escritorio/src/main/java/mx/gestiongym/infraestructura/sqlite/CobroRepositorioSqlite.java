@@ -52,10 +52,15 @@ public class CobroRepositorioSqlite implements CobroRepositorio {
                 SELECT m.id_membresia, m.inicio, m.vence, m.dia_corte
                 FROM membresias m JOIN pagos p ON p.id_pago = m.id_pago
                 WHERE m.id_negocio = ? AND m.id_socio = ? AND p.cancelado_utc IS NULL
-                ORDER BY m.vence DESC LIMIT 1
+                UNION ALL
+                SELECT 'importada', vigente_hasta, vigente_hasta, CAST(substr(vigente_hasta, 9) AS INTEGER)
+                FROM socios WHERE id_negocio = ? AND id_socio = ? AND vigente_hasta IS NOT NULL
+                ORDER BY 3 DESC LIMIT 1
                 """)) {
             s.setString(1, idNegocio);
             s.setString(2, idSocio);
+            s.setString(3, idNegocio);
+            s.setString(4, idSocio);
             try (var r = s.executeQuery()) {
                 return r.next() ? Optional.of(new UltimaMembresia(r.getString(1), new Periodo(
                         LocalDate.parse(r.getString(2)), LocalDate.parse(r.getString(3)), r.getInt(4))))

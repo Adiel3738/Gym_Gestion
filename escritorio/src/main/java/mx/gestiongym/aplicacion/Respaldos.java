@@ -60,6 +60,11 @@ public class Respaldos {
         hiloWeb.shutdownNow();
         hiloLocal.shutdown();
         copiarSiHaceFalta(true);
+        try {
+            hiloWeb.awaitTermination(3, TimeUnit.SECONDS); // Ya interrumpido, solo falta que suelte la base.
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
     }
 
     void copiarPronto() {

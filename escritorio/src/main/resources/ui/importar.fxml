@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+<VBox styleClass="hoja" maxWidth="860" maxHeight="620" xmlns:fx="http://javafx.com/fxml">
+    <Label text="Importar socios" styleClass="subtitulo"/>
+    <Label fx:id="explicacion" wrapText="true" minHeight="-Infinity" styleClass="secundario"/>
+    <StackPane VBox.vgrow="ALWAYS">
+        <VBox fx:id="pasoLista" spacing="8">
+            <HBox styleClass="fila">
+                <Button fx:id="elegir" text="Elegir Excel…" onAction="#elegirArchivo"/>
+                <Button fx:id="plantilla" text="Guardar plantilla…" onAction="#guardarPlantilla"/>
+                <Label fx:id="archivo" styleClass="secundario"/>
+            </HBox>
+            <TextArea fx:id="lista" VBox.vgrow="ALWAYS" accessibleText="Lista de socios, uno por renglón"/>
+        </VBox>
+        <VBox fx:id="pasoRevision" spacing="8" visible="false">
+            <Label fx:id="resumen" wrapText="true" maxWidth="Infinity" minHeight="-Infinity" styleClass="aviso-hoja"/>
+            <TableView fx:id="renglones" styleClass="renglones-altos" VBox.vgrow="ALWAYS">
+                <columnResizePolicy><TableView fx:constant="CONSTRAINED_RESIZE_POLICY_FLEX_LAST_COLUMN"/></columnResizePolicy>
+                <columns>
+                    <TableColumn fx:id="colLinea" text="Renglón" minWidth="70" maxWidth="80" sortable="false" reorderable="false"/>
+                    <TableColumn fx:id="colEstado" text="Estado" minWidth="100" maxWidth="110" sortable="false" reorderable="false"/>
+                    <TableColumn fx:id="colNombre" text="Nombre" minWidth="130" prefWidth="160" sortable="false" reorderable="false"/>
+                    <TableColumn fx:id="colTelefono" text="Teléfono" minWidth="110" prefWidth="120" sortable="false" reorderable="false"/>
+                    <TableColumn fx:id="colVence" text="Pagado hasta" minWidth="105" maxWidth="115" sortable="false" reorderable="false"/>
+                    <TableColumn fx:id="colNota" text="Nota" minWidth="200" prefWidth="290" sortable="false" reorderable="false"/>
+                </columns>
+            </TableView>
+        </VBox>
+    </StackPane>
+    <Label fx:id="errorImportar" wrapText="true" minHeight="-Infinity" styleClass="error"/>
+    <HBox styleClass="fila">
+        <Region HBox.hgrow="ALWAYS"/>
+        <Button fx:id="cancelarImportar" text="Cancelar" cancelButton="true" onAction="#cancelar"/>
+        <Button fx:id="volver" text="Volver a la lista" onAction="#mostrarLista"/>
+        <Button fx:id="continuarImportar" onAction="#continuar" styleClass="principal"/>
+    </HBox>
+</VBox>

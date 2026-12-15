@@ -1,0 +1,3 @@
+ALTER TABLE socios
+    ADD COLUMN importado BOOLEAN NOT NULL DEFAULT FALSE,
+    ADD COLUMN vigente_hasta DATE;

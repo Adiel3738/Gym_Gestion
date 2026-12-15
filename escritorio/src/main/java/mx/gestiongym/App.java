@@ -3,8 +3,12 @@ package mx.gestiongym;
 import java.io.IOException;
 import java.nio.file.Path;
 import javafx.application.Application;
+import javafx.collections.ListChangeListener;
+import javafx.scene.image.Image;
+import javafx.scene.image.PixelFormat;
 import javafx.stage.Stage;
 import mx.gestiongym.aplicacion.Respaldos;
+import mx.gestiongym.infraestructura.IconoWindows;
 import mx.gestiongym.infraestructura.RegistroErrores;
 import mx.gestiongym.presentacion.Navegador;
 import mx.gestiongym.presentacion.Tareas;
@@ -22,6 +26,7 @@ public class App extends Application {
         ventana.setMinWidth(1080);
         ventana.setMinHeight(640);
         ventana.setScene(navegador.escena());
+        ventana.getIcons().addListener((ListChangeListener<Image>) cambio -> guardarIcono(carpeta, ventana));
         ventana.show();
         navegador.iniciar(() -> {
             var servicios = Composicion.abrir(carpeta);
@@ -37,6 +42,23 @@ public class App extends Application {
         if (respaldos != null) {
             respaldos.cerrar();
         }
+    }
+
+    private static void guardarIcono(Path carpeta, Stage ventana) {
+        if (ventana.getIcons().isEmpty()) {
+            return;
+        }
+        Image mayor = ventana.getIcons().getLast();
+        int lado = (int) mayor.getWidth();
+        int[] argb = new int[lado * lado];
+        mayor.getPixelReader().getPixels(0, 0, lado, lado, PixelFormat.getIntArgbInstance(), argb, 0, lado);
+        Thread.ofVirtual().start(() -> {
+            try {
+                IconoWindows.guardar(carpeta.resolve("icono.ico"), argb, lado);
+            } catch (IOException e) {
+                System.getLogger("gestiongym").log(System.Logger.Level.WARNING, "No se pudo guardar el icono", e);
+            }
+        });
     }
 
     private static void registrarErrores(Path carpeta) {

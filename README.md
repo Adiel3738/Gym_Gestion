@@ -5,6 +5,7 @@ Aplicación de escritorio para la recepción de un gimnasio. Permite registrar s
 ## Qué puedes hacer hoy
 
 - **Registrar y editar socios.** Da de alta a un socio y corrige sus datos desde el directorio. Si dos personas intentan editar el mismo registro, la aplicación detecta el conflicto.
+- **Importar a los socios que ya tiene el gimnasio.** Lee un Excel o una lista pegada de WhatsApp y muestra el resultado antes de guardar. [Guía](docs/importar-socios.md).
 - **Gestionar bajas y reactivaciones.** Da de baja a un socio conservando su ficha. Activa el filtro de inactivos para encontrarlo y reactivarlo.
 - **Consultar el panel de inicio.** Revisa los socios activos, las altas de la semana y la actividad reciente. Usa `Ctrl + K` para ir al buscador.
 
@@ -25,6 +26,10 @@ mvn compile javafx:run
 ```
 
 Con la configuración de desarrollo, la base se guarda en `escritorio/datos-desarrollo/gimnasio.db`. Antes de aplicar una migración pendiente a una base ya inicializada, la aplicación crea una copia en la subcarpeta `respaldos/` y verifica su integridad.
+
+## Instalador
+
+[Instalador de Windows](docs/instalador.md) explica cómo crear el archivo que recibe cada gimnasio y qué deja en su equipo.
 
 ## Desarrollo y pruebas
 

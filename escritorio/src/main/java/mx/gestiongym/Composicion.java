@@ -9,6 +9,7 @@ import java.util.function.Function;
 import mx.gestiongym.aplicacion.AccesoServicio;
 import mx.gestiongym.aplicacion.BitacoraServicio;
 import mx.gestiongym.aplicacion.CobroServicio;
+import mx.gestiongym.aplicacion.ImportacionServicio;
 import mx.gestiongym.aplicacion.NegocioServicio;
 import mx.gestiongym.aplicacion.PerfilGimnasioServicio;
 import mx.gestiongym.aplicacion.PlanServicio;
@@ -21,6 +22,7 @@ import mx.gestiongym.aplicacion.SocioServicio;
 import mx.gestiongym.aplicacion.UsuarioServicio;
 import mx.gestiongym.aplicacion.VisitaServicio;
 import mx.gestiongym.dominio.Negocio;
+import mx.gestiongym.infraestructura.LectorExcel;
 import mx.gestiongym.infraestructura.seguridad.CifradorArgon2;
 import mx.gestiongym.infraestructura.sqlite.BaseDatos;
 import mx.gestiongym.infraestructura.sqlite.BitacoraRepositorioSqlite;
@@ -67,7 +69,8 @@ public final class Composicion {
                     new VisitaServicio(visitas, sesion, Clock.systemDefaultZone()),
                     new ReporteServicio(socioServicio, reportes, sesion, ZoneId.systemDefault()),
                     new RespaldoServicio(copias, respaldos, sesion),
-                    new PerfilGimnasioServicio(negocios, sesion, acceso));
+                    new PerfilGimnasioServicio(negocios, sesion, acceso),
+                    new ImportacionServicio(socios, new LectorExcel(), sesion, Clock.systemDefaultZone()));
         }, respaldos);
     }
 }

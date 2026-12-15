@@ -79,7 +79,8 @@ public class PrincipalController {
         reportes = new ReportesController(sesion.reportes(), LocalDate::now);
         this.alSalir = alSalir;
         inicio = new InicioController(this, sesion);
-        socios = new SociosController(this, sesion.socios(), sesion.cobros(), puede(Permiso.CAMBIAR_ESTADO_SOCIOS));
+        socios = new SociosController(this, sesion.socios(), sesion.cobros(), puede(Permiso.CAMBIAR_ESTADO_SOCIOS),
+                puede(Permiso.IMPORTAR_SOCIOS));
         planes = new PlanesController(this, sesion.planes());
         pagos = new PagosController(this, sesion.cobros());
         visitas = new VisitasController(this, sesion.visitas(), puede(Permiso.GESTIONAR_PLANES));
@@ -269,6 +270,15 @@ public class PrincipalController {
         });
         superponer(Vistas.cargar("formulario-socio", formulario));
         formulario.enfocar();
+    }
+
+    void abrirImportacion() {
+        superponer(Vistas.cargar("importar", new ImportarController(sesion.importacion(), total -> {
+            cerrarHoja();
+            busqueda.clear();
+            mostrarSocios();
+            socios.mostrarImportados(total);
+        }, this::cerrarHoja)));
     }
 
     void abrirHoja(Hoja hoja) {

@@ -1,6 +1,7 @@
 package mx.gestiongym.presentacion;
 
 import javafx.scene.Scene;
+import javafx.scene.SnapshotParameters;
 import javafx.scene.control.Label;
 import javafx.scene.control.Tooltip;
 import javafx.scene.image.WritableImage;
@@ -8,6 +9,7 @@ import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.StackPane;
 import javafx.scene.paint.Color;
+import javafx.scene.transform.Scale;
 import javafx.stage.Stage;
 import mx.gestiongym.dominio.Negocio;
 
@@ -15,6 +17,7 @@ import mx.gestiongym.dominio.Negocio;
 public class Firma extends HBox {
 
     private static final int ICONO = 52;
+    private static final int DETALLE = 5;
 
     private final StackPane logo = new StackPane();
     private final Label nombre = new Label();
@@ -48,14 +51,24 @@ public class Firma extends HBox {
             ventana.setTitle(negocio.nombre());
             StackPane icono = new StackPane();
             icono.getStyleClass().addAll("simbolo", "grande");
-            SelectorLogo.mostrar(icono, negocio.logo());
+            SelectorLogo.mostrar(icono, negocio.logo(), DETALLE);
             Scene lienzo = new Scene(icono, ICONO, ICONO, Color.TRANSPARENT);
             lienzo.getStylesheets().setAll(escena.getStylesheets());
-            var foto = lienzo.snapshot(null);
-            // JavaFX ignora como icono el formato de una captura; copiarla a una imagen nueva la deja en uno que sí acepta.
-            var imagen = new WritableImage(ICONO, ICONO);
-            imagen.getPixelWriter().setPixels(0, 0, ICONO, ICONO, foto.getPixelReader(), 0, 0);
-            ventana.getIcons().setAll(imagen);
+            lienzo.snapshot(null); // Aplica los estilos y acomoda el contenido.
+            // La ventana usa la pequeña; el acceso directo del escritorio, la grande.
+            ventana.getIcons().setAll(foto(icono, 1), foto(icono, DETALLE));
         }
+    }
+
+    private static WritableImage foto(StackPane icono, int escala) {
+        var opciones = new SnapshotParameters();
+        opciones.setFill(Color.TRANSPARENT);
+        opciones.setTransform(new Scale(escala, escala));
+        var foto = icono.snapshot(opciones, null);
+        int lado = ICONO * escala;
+        // JavaFX ignora como icono el formato de una captura; copiarla a una imagen nueva la deja en uno que sí acepta.
+        var imagen = new WritableImage(lado, lado);
+        imagen.getPixelWriter().setPixels(0, 0, lado, lado, foto.getPixelReader(), 0, 0);
+        return imagen;
     }
 }

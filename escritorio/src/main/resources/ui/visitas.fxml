@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+<?import mx.gestiongym.presentacion.Icono?>
+<VBox styleClass="contenido" xmlns:fx="http://javafx.com/fxml">
+    <HBox spacing="18">
+        <VBox styleClass="tarjeta" HBox.hgrow="ALWAYS">
+            <Label text="Registra tu entrada" styleClass="titulo"/>
+            <HBox styleClass="fila">
+                <TextField fx:id="campoSocio" promptText="Número de socio o teléfono" accessibleText="Número de socio o teléfono" onAction="#registrar" styleClass="campo-grande" HBox.hgrow="ALWAYS"/>
+                <Button fx:id="registrarEntrada" text="Registrar entrada" minWidth="-Infinity" onAction="#registrar" styleClass="principal, boton-grande"><graphic><Icono nombre="visitas"/></graphic></Button>
+            </HBox>
+            <HBox fx:id="resultado" styleClass="resultado">
+                <VBox HBox.hgrow="ALWAYS">
+                    <Label fx:id="resultadoEntrada" wrapText="true" styleClass="subtitulo"/>
+                    <Label fx:id="detalleEntrada" wrapText="true"/>
+                </VBox>
+                <Button fx:id="cobrarSocio" text="Cobrar membresía" minWidth="-Infinity" onAction="#cobrarMembresia" styleClass="principal"/>
+            </HBox>
+        </VBox>
+        <VBox styleClass="tarjeta" minWidth="270" prefWidth="270">
+            <Label text="Visita suelta" styleClass="encabezado"/>
+            <Label text="Para quien no es socio." styleClass="secundario"/>
+            <Label fx:id="precioVisita" text="—" styleClass="cifra"/>
+            <Region VBox.vgrow="ALWAYS"/>
+            <Button fx:id="cobrarVisita" text="Cobrar visita" maxWidth="Infinity" onAction="#cobrarSuelta" styleClass="principal"/>
+            <Button fx:id="cambiarPrecio" maxWidth="Infinity" onAction="#definirPrecio"/>
+        </VBox>
+    </HBox>
+    <VBox styleClass="tarjeta, tarjeta-tabla" VBox.vgrow="ALWAYS">
+        <TableView fx:id="tablaVisitas" VBox.vgrow="ALWAYS">
+            <columnResizePolicy><TableView fx:constant="CONSTRAINED_RESIZE_POLICY_FLEX_LAST_COLUMN"/></columnResizePolicy>
+            <placeholder><Label text="Aquí aparecerán las visitas de hoy." wrapText="true" styleClass="secundario"/></placeholder>
+            <columns>
+                <TableColumn fx:id="colHora" text="Hora" minWidth="110" maxWidth="130" sortable="false" reorderable="false"/>
+                <TableColumn fx:id="colNombre" text="Nombre" minWidth="200" prefWidth="360" sortable="false" reorderable="false"/>
+                <TableColumn fx:id="colTipo" text="Tipo" minWidth="130" maxWidth="160" sortable="false" reorderable="false"/>
+                <TableColumn fx:id="colRegistro" text="Cuenta en recepción" minWidth="150" prefWidth="200" sortable="false" reorderable="false"/>
+            </columns>
+        </TableView>
+        <HBox styleClass="pie-tabla">
+            <Label fx:id="conteoVisitas" minWidth="-Infinity" styleClass="secundario"/>
+            <Label fx:id="mensajeVisitas" wrapText="true"/>
+        </HBox>
+    </VBox>
+</VBox>

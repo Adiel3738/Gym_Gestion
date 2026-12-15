@@ -15,6 +15,8 @@ import javafx.scene.control.MenuButton;
 import javafx.scene.control.TableView;
 import javafx.scene.control.TextInputControl;
 import mx.gestiongym.Composicion;
+import mx.gestiongym.dominio.DatosUsuario;
+import mx.gestiongym.dominio.Rol;
 import mx.gestiongym.dominio.Socio;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -40,7 +42,13 @@ class FlujoSociosTest {
         esperar(() -> nodo("#repetida") != null);
         escribir("#nombreCuenta", "Laura Díaz");
         escribir("#acceso", "laura");
-        escribir("#contrasena", "gimnasio-2026");
+        escribir("#contrasena", "gimnasio");
+        assertFalse(enVentana(() -> nodo("#contrasenaLegible").isVisible()), "empieza oculta");
+        alternar("#contrasenaVer");
+        assertTrue(enVentana(() -> nodo("#contrasenaLegible").isVisible() && !nodo("#contrasena").isVisible()));
+        escribir("#contrasenaLegible", "gimnasio-2026"); // Lo escrito a la vista es lo que se guarda.
+        alternar("#contrasenaVer");
+        assertTrue(enVentana(() -> nodo("#contrasena").isVisible() && !nodo("#contrasenaLegible").isVisible()));
         escribir("#repetida", "otra-cosa-2026");
         pulsar("#guardarHoja");
         esperar(() -> texto("#errorHoja").contains("no coinciden"));
@@ -87,6 +95,60 @@ class FlujoSociosTest {
         pulsar("#irBitacora");
         esperar(() -> nodo("#tablaEventos") != null && ((TableView<?>) nodo("#tablaEventos")).getItems().size() == 4);
 
+        // Crear un plan y cobrar la membresía; la forma de pago no viene elegida.
+        pulsar("#irMembresias");
+        esperar(() -> nodo("#nuevoPlan") != null);
+        pulsar("#nuevoPlan");
+        escribir("#nombrePlan", "Mensual");
+        escribir("#precioPlan", "450,50");
+        pulsar("#guardarHoja");
+        esperar(() -> texto("#errorHoja").contains("precio"));
+        escribir("#precioPlan", "450.50");
+        pulsar("#guardarHoja");
+        esperar(() -> ((TableView<?>) nodo("#tablaPlanes")).getItems().size() == 1);
+        pulsar("#irSocios");
+        esperar(() -> tabla() != null && tabla().getItems().size() == 1);
+        assertFalse(enVentana(() -> tabla().getItems().getFirst().pagado(java.time.LocalDate.now())));
+
+        // Sin pagar no entra; desde Visitas se abre su cobro.
+        pulsar("#irInicio");
+        pulsar("#registrarEntrada");
+        esperar(() -> nodo("#campoSocio") != null);
+        assertFalse(enVentana(() -> nodo("#cobrarSocio").isVisible()));
+        escribir("#campoSocio", "1");
+        pulsar("#registrarEntrada");
+        esperar(() -> texto("#resultadoEntrada").contains("No pagado"));
+        pulsar("#cobrarSocio");
+        esperar(() -> nodo("#resumenCobro") != null && texto("#resumenCobro").contains("$450.50"));
+        pulsar("#guardarHoja");
+        esperar(() -> texto("#errorHoja").contains("forma de pago"));
+        enVentana(() -> { ((javafx.scene.control.ComboBox<?>) nodo("#formaCobro")).getSelectionModel().select(0); return null; });
+        pulsar("#guardarHoja");
+        esperar(() -> nodo("#guardarHoja") == null
+                && tabla().getItems().getFirst().pagado(java.time.LocalDate.now()));
+        pulsar("#irVisitas");
+        esperar(() -> nodo("#campoSocio") != null && texto("#resultadoEntrada").contains("Hola"));
+        escribir("#campoSocio", "5512345678");
+        pulsar("#registrarEntrada");
+        esperar(() -> texto("#resultadoEntrada").contains("María Gómez Ruiz") && texto("#conteoVisitas").startsWith("1 "));
+
+        // La visita suelta no se puede cobrar hasta que tenga precio.
+        assertTrue(enVentana(() -> nodo("#cobrarVisita").isDisabled()));
+        pulsar("#cambiarPrecio");
+        escribir("#precioSuelta", "50");
+        pulsar("#guardarHoja");
+        esperar(() -> nodo("#guardarHoja") == null && !nodo("#cobrarVisita").isDisabled());
+        pulsar("#cobrarVisita");
+        enVentana(() -> { ((javafx.scene.control.ComboBox<?>) nodo("#formaVisita")).getSelectionModel().select(0); return null; });
+        pulsar("#guardarHoja");
+        esperar(() -> nodo("#guardarHoja") == null && texto("#conteoVisitas").startsWith("2 "));
+        pulsar("#irPagos");
+        esperar(() -> nodo("#tablaPagos") != null && ((TableView<?>) nodo("#tablaPagos")).getItems().size() == 2);
+        enVentana(() -> { ((TableView<?>) nodo("#tablaPagos")).getSelectionModel().select(0); return null; });
+        assertEquals("Cobró Laura Díaz", enVentana(() -> texto("#detallePago")));
+        pulsar("#irInicio");
+        esperar(() -> texto("#visitasHoy").equals("2") && texto("#ingresosHoy").equals("$500.50"));
+
         // El empleado no ve las opciones del administrador.
         enVentana(() -> { ((MenuButton) nodo("#menuUsuario")).getItems().getLast().fire(); return null; });
         esperar(() -> nodo("#olvido") != null);
@@ -94,10 +156,16 @@ class FlujoSociosTest {
         escribir("#contrasena", "recepcion-77");
         pulsar("#guardarHoja");
         esperar(() -> nodo("#irSocios") != null);
-        assertFalse(enVentana(() -> nodo("#irEmpleados").isVisible() || nodo("#irBitacora").isVisible()));
+        esperar(() -> texto("#visitasHoy").equals("2"));
+        assertEquals("—", enVentana(() -> texto("#ingresosHoy")));
+        pulsar("#irVisitas");
+        assertFalse(enVentana(() -> nodo("#cambiarPrecio").isVisible()));
+        assertFalse(enVentana(() -> nodo("#irEmpleados").isVisible() || nodo("#irBitacora").isVisible()
+                || nodo("#irMembresias").isVisible() || nodo("#irPagos").isVisible()));
         pulsar("#irSocios");
         esperar(() -> tabla() != null && tabla().getItems().size() == 1);
         assertFalse(enVentana(() -> nodo("#estado").isVisible()));
+        assertTrue(enVentana(() -> nodo("#cobrar").isVisible()));
 
         // Si le quitan el acceso con la sesión abierta, se cierra y no queda nada cargado.
         var servicios = Composicion.abrir(carpeta);
@@ -109,6 +177,21 @@ class FlujoSociosTest {
         pulsar("#irSocios");
         esperar(() -> nodo("#olvido") != null);
         assertNull(enVentana(this::tabla));
+
+        // Una administradora sin código lo recibe al entrar. Al quitarle el rol, la bitácora se cierra sola.
+        cuentas.crear(new DatosUsuario("Sara", "sara", Rol.ADMINISTRADOR), "gimnasio-2027", "gimnasio-2027");
+        escribir("#acceso", "sara");
+        escribir("#contrasena", "gimnasio-2027");
+        pulsar("#guardarHoja");
+        esperar(() -> nodo("#codigo") != null);
+        pulsar("#guardarHoja");
+        esperar(() -> nodo("#irBitacora") != null);
+        pulsar("#irBitacora");
+        esperar(() -> nodo("#tablaEventos") != null && !((TableView<?>) nodo("#tablaEventos")).getItems().isEmpty());
+        cuentas.editar(cuentas.listar().stream().filter(u -> u.acceso().equals("sara")).findFirst()
+                .orElseThrow(), "Sara", Rol.EMPLEADO);
+        esperar(() -> nodo("#olvido") != null);
+        assertNull(enVentana(() -> nodo("#tablaEventos")));
     }
 
     private Node nodo(String id) {
@@ -133,6 +216,10 @@ class FlujoSociosTest {
             boton.fire();
             return null;
         });
+    }
+
+    private void alternar(String id) throws Exception {
+        enVentana(() -> { ((javafx.scene.control.ToggleButton) nodo(id)).fire(); return null; });
     }
 
     private void escribir(String id, String valor) throws Exception {

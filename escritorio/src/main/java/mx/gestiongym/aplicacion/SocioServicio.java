@@ -14,6 +14,7 @@ import mx.gestiongym.dominio.ValidacionException;
 public class SocioServicio {
 
     public static final int LIMITE = 200;
+    public static final int DIAS_POR_VENCER = 7;
 
     private final SocioRepositorio socios;
     private final Sesion sesion;
@@ -31,8 +32,10 @@ public class SocioServicio {
     /** Resumen con la semana en curso, que empieza el lunes. */
     public ResumenSocios resumen() {
         sesion.exigir(Permiso.ATENDER_SOCIOS);
-        var lunes = LocalDate.now().with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
-        return socios.resumen(sesion.idNegocio(), lunes.atStartOfDay(ZoneId.systemDefault()).toInstant(), 3);
+        LocalDate hoy = LocalDate.now();
+        var lunes = hoy.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
+        return socios.resumen(sesion.idNegocio(), lunes.atStartOfDay(ZoneId.systemDefault()).toInstant(), 3,
+                hoy, hoy.plusDays(DIAS_POR_VENCER));
     }
 
     public Socio registrar(DatosSocio datos) {

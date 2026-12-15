@@ -7,18 +7,24 @@ import java.time.Clock;
 import java.util.function.Function;
 import mx.gestiongym.aplicacion.AccesoServicio;
 import mx.gestiongym.aplicacion.BitacoraServicio;
+import mx.gestiongym.aplicacion.CobroServicio;
 import mx.gestiongym.aplicacion.NegocioServicio;
+import mx.gestiongym.aplicacion.PlanServicio;
 import mx.gestiongym.aplicacion.Servicios;
 import mx.gestiongym.aplicacion.Sesion;
 import mx.gestiongym.aplicacion.SocioServicio;
 import mx.gestiongym.aplicacion.UsuarioServicio;
+import mx.gestiongym.aplicacion.VisitaServicio;
 import mx.gestiongym.dominio.Negocio;
 import mx.gestiongym.infraestructura.seguridad.CifradorArgon2;
 import mx.gestiongym.infraestructura.sqlite.BaseDatos;
 import mx.gestiongym.infraestructura.sqlite.BitacoraRepositorioSqlite;
+import mx.gestiongym.infraestructura.sqlite.CobroRepositorioSqlite;
 import mx.gestiongym.infraestructura.sqlite.NegocioRepositorioSqlite;
+import mx.gestiongym.infraestructura.sqlite.PlanRepositorioSqlite;
 import mx.gestiongym.infraestructura.sqlite.SocioRepositorioSqlite;
 import mx.gestiongym.infraestructura.sqlite.UsuarioRepositorioSqlite;
+import mx.gestiongym.infraestructura.sqlite.VisitaRepositorioSqlite;
 
 /** Único lugar donde se conectan las capas entre sí. */
 public final class Composicion {
@@ -32,13 +38,19 @@ public final class Composicion {
         var socios = new SocioRepositorioSqlite(base);
         var usuarios = new UsuarioRepositorioSqlite(base);
         var bitacora = new BitacoraRepositorioSqlite(base);
+        var planes = new PlanRepositorioSqlite(base);
+        var cobros = new CobroRepositorioSqlite(base);
+        var visitas = new VisitaRepositorioSqlite(base);
         var cifrador = new CifradorArgon2();
         Function<Negocio, AccesoServicio> accesoDe =
                 negocio -> new AccesoServicio(usuarios, cifrador, Clock.systemUTC(), negocio.id());
         return new Servicios(new NegocioServicio(new NegocioRepositorioSqlite(base)), accesoDe, (negocio, autenticado) -> {
-            var sesion = new Sesion(usuarios, negocio.id(), autenticado.usuario().id());
-            return new Servicios.DeSesion(autenticado, accesoDe.apply(negocio), new SocioServicio(socios, sesion),
-                    new UsuarioServicio(usuarios, cifrador, sesion), new BitacoraServicio(bitacora, sesion));
+            var sesion = new Sesion(usuarios, negocio.id(), autenticado);
+            return new Servicios.DeSesion(sesion, accesoDe.apply(negocio), new SocioServicio(socios, sesion),
+                    new UsuarioServicio(usuarios, cifrador, sesion), new BitacoraServicio(bitacora, sesion),
+                    new PlanServicio(planes, sesion),
+                    new CobroServicio(cobros, planes, sesion, Clock.systemDefaultZone()),
+                    new VisitaServicio(visitas, sesion, Clock.systemDefaultZone()));
         });
     }
 }

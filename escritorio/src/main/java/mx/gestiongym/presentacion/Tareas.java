@@ -26,6 +26,9 @@ public final class Tareas {
     }
 
     public static <T> void ejecutar(Callable<T> trabajo, Consumer<T> alTerminar, Consumer<String> alFallar) {
+        if (HILO.isShutdown()) {
+            return; // El programa se está cerrando.
+        }
         Task<T> tarea = new Task<>() {
             @Override
             protected T call() throws Exception {

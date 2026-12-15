@@ -4,7 +4,7 @@ import java.util.Set;
 
 public enum Rol {
     ADMINISTRADOR("Administrador", Set.of(Permiso.values())),
-    EMPLEADO("Empleado", Set.of(Permiso.ATENDER_SOCIOS));
+    EMPLEADO("Empleado", Set.of(Permiso.ATENDER_SOCIOS, Permiso.COBRAR));
 
     private final String nombre;
     private final Set<Permiso> permisos;

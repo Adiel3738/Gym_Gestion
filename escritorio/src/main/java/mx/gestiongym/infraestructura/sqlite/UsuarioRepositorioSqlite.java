@@ -3,10 +3,12 @@ package mx.gestiongym.infraestructura.sqlite;
 import java.sql.Connection;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.function.Supplier;
 import mx.gestiongym.aplicacion.Credencial;
 import mx.gestiongym.aplicacion.DatosException;
 import mx.gestiongym.aplicacion.Movimiento;
@@ -82,8 +84,10 @@ public class UsuarioRepositorioSqlite implements UsuarioRepositorio {
     }
 
     @Override
-    public void registrarFallo(String idUsuario, int limite, Instant ahora, Instant bloquearHasta) {
+    public void registrarFallo(String idUsuario, int limite, Supplier<Instant> reloj, Duration pausa) {
         base.enTransaccion(c -> {
+            Instant ahora = reloj.get();
+            Instant bloquearHasta = ahora.plus(pausa);
             try (var s = c.prepareStatement("""
                     UPDATE usuarios SET
                         bloqueado_hasta_utc = CASE WHEN intentos_fallidos + 1 >= ? THEN ? END,
@@ -101,13 +105,14 @@ public class UsuarioRepositorioSqlite implements UsuarioRepositorio {
     }
 
     @Override
-    public boolean limpiarFallos(String idUsuario, Instant ahora, Instant bloqueoMaximo) {
+    public boolean limpiarFallos(String idUsuario, Supplier<Instant> reloj, Duration pausa) {
         return base.enTransaccion(c -> {
+            Instant ahora = reloj.get();
             try (var s = c.prepareStatement("UPDATE usuarios SET intentos_fallidos = 0, bloqueado_hasta_utc = NULL "
                     + "WHERE id_usuario = ? AND" + SIN_BLOQUEO)) {
                 s.setString(1, idUsuario);
                 s.setString(2, ahora.toString());
-                s.setString(3, bloqueoMaximo.toString());
+                s.setString(3, ahora.plus(pausa).toString());
                 return s.executeUpdate() == 1;
             }
         });
@@ -157,7 +162,8 @@ public class UsuarioRepositorioSqlite implements UsuarioRepositorio {
             try (var s = c.prepareStatement("""
                     UPDATE usuarios SET nombre = ?, rol = ?, activo = ?, version = version + 1
                     WHERE id_usuario = ? AND id_negocio = ? AND version = ?
-                      AND (? OR EXISTS (SELECT 1 FROM usuarios o WHERE o.id_negocio = ? AND o.id_usuario <> ?
+                      AND (? OR rol <> 'ADMINISTRADOR' OR activo = 0
+                           OR EXISTS (SELECT 1 FROM usuarios o WHERE o.id_negocio = ? AND o.id_usuario <> ?
                                         AND o.rol = 'ADMINISTRADOR' AND o.activo = 1
                                         AND o.hash_recuperacion IS NOT NULL))
                     """)) {

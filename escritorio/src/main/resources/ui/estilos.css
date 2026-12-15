@@ -62,13 +62,10 @@
 .fila { -fx-spacing: 12; -fx-alignment: center-left; }
 .fecha { -fx-alignment: center; -fx-spacing: 8; -fx-padding: 6 14; -fx-background-color: -suave; -fx-background-radius: 10; }
 .tarjeta { -fx-background-color: -linea, -tarjeta; -fx-background-insets: 0, 1; -fx-background-radius: 14, 13; -fx-padding: 18; -fx-spacing: 14; }
-.pendiente { -fx-alignment: center; -fx-spacing: 8; -fx-min-height: 80; }
-.pendiente .trazo { -fx-stroke: -gris; }
+.grafica { -fx-alignment: bottom-center; -fx-spacing: 12; -fx-min-height: 140; }
+.columna-dia { -fx-alignment: bottom-center; -fx-spacing: 5; -fx-pref-width: 60; }
+.barra-dia { -fx-background-color: linear-gradient(to bottom, #2f80f5, #7db4ff); -fx-background-radius: 6 6 2 2; -fx-max-width: 48; }
 .indicador { -fx-background-radius: 14; -fx-padding: 16; -fx-spacing: 14; }
-/* Módulos sin terminar: al activarlos, cambiar "futuro" por su color (ambar, verde o morado). */
-.indicador.futuro { -fx-background-color: -suave; }
-.indicador.futuro .label { -fx-text-fill: -gris; }
-.indicador.futuro .trazo { -fx-stroke: -gris; }
 .cifra { -fx-font-size: 26px; -fx-font-weight: bold; }
 .detalle { -fx-font-size: 12.5px; }
 .azul { -fx-background-color: -azul; } .ambar { -fx-background-color: -ambar; } .verde { -fx-background-color: -verde; } .morado { -fx-background-color: -morado; }
@@ -76,6 +73,16 @@
 .azul .detalle { -fx-text-fill: -azul-texto; } .ambar .detalle { -fx-text-fill: -ambar-texto; } .verde .detalle { -fx-text-fill: -verde-texto; } .morado .detalle { -fx-text-fill: -morado-texto; }
 .ficha-icono { -fx-background-radius: 10; -fx-min-width: 42; -fx-min-height: 42; }
 .movimiento { -fx-alignment: center-left; -fx-spacing: 14; -fx-padding: 5 0; }
+.vencimiento { -fx-min-height: 52; }
+
+/* Entrada en recepción: se lee de pie y a distancia */
+.text-field.campo-grande { -fx-font-size: 22px; -fx-padding: 12 16; }
+.button.boton-grande { -fx-font-size: 16px; -fx-padding: 14 20; }
+.resultado { -fx-alignment: center-left; -fx-spacing: 16; -fx-padding: 14 18; -fx-background-radius: 12; -fx-min-height: 82; }
+.resultado.neutro { -fx-background-color: -suave; }
+.resultado.verde .label { -fx-text-fill: -verde-texto; } .resultado.ambar .label { -fx-text-fill: -ambar-texto; }
+.resultado.roja { -fx-background-color: #fbe1df; } .resultado.roja .label { -fx-text-fill: -error; }
+.oscuro .resultado.roja { -fx-background-color: #482426; }
 
 /* Botones */
 .button { -fx-background-color: -suave; -fx-background-radius: 9; -fx-background-insets: 0; -fx-text-fill: -texto; -fx-padding: 9 16; }
@@ -93,6 +100,9 @@
 .button.acceso.azul { -fx-background-color: -azul; } .button.acceso.verde { -fx-background-color: -verde; } .button.acceso.morado { -fx-background-color: -morado; }
 .button.acceso.azul:hover { -fx-background-color: derive(-azul, -6%); }
 .button.acceso.azul:focused { -fx-background-color: -foco, -azul; -fx-background-radius: 15, 12; }
+.button.acceso.verde:hover { -fx-background-color: derive(-verde, -6%); } .button.acceso.morado:hover { -fx-background-color: derive(-morado, -6%); }
+.button.acceso.verde:focused { -fx-background-color: -foco, -verde; -fx-background-radius: 15, 12; }
+.button.acceso.morado:focused { -fx-background-color: -foco, -morado; -fx-background-radius: 15, 12; }
 
 /* Campos */
 .text-field, .text-area { -fx-text-fill: -texto; -fx-prompt-text-fill: -gris; -fx-highlight-fill: -acento; -fx-highlight-text-fill: white; -fx-background-color: -linea, -campo; -fx-background-insets: 0, 1; -fx-background-radius: 9, 8; }
@@ -100,6 +110,12 @@
 .text-area { -fx-padding: 1; }
 .text-area .scroll-pane, .text-area .viewport, .text-area .content { -fx-background-color: transparent; }
 .text-field:focused, .text-area:focused { -fx-background-color: -foco, -acento, -campo; -fx-background-insets: -3, 0, 1; -fx-background-radius: 12, 9, 8; }
+.campo-secreto .text-field { -fx-padding: 9 46 9 11; }
+.ver-contrasena { -fx-background-color: transparent; -fx-background-radius: 7; -fx-padding: 3 8; -fx-translate-x: -3; -fx-cursor: hand; }
+.ver-contrasena:hover { -fx-background-color: -suave; }
+.ver-contrasena:focused { -fx-background-color: -foco, -campo; -fx-background-insets: 0, 2; }
+.ver-contrasena .trazo { -fx-stroke: -gris; }
+.ver-contrasena:selected .trazo { -fx-stroke: -acento-texto; }
 .check-box .box { -fx-background-color: -gris, -campo; -fx-background-insets: 0, 1; -fx-background-radius: 5, 4; }
 .check-box:selected .box { -fx-background-color: -acento; -fx-background-insets: 0; }
 .check-box:selected .mark { -fx-background-color: white; }
@@ -119,7 +135,10 @@
 .table-row-cell:selected .table-cell { -fx-text-fill: white; }
 .pie-tabla { -fx-alignment: center-left; -fx-spacing: 12; -fx-padding: 12 8 6 12; -fx-border-color: -linea transparent transparent transparent; }
 .pastilla { -fx-background-radius: 10; -fx-padding: 3 10; -fx-font-size: 12.5px; }
-.pastilla.verde { -fx-text-fill: -verde-texto; }
+.pastilla.verde { -fx-text-fill: -verde-texto; } .pastilla.ambar { -fx-text-fill: -ambar-texto; }
+.pastilla.morada { -fx-background-color: -morado; -fx-text-fill: -morado-texto; }
+.pastilla.roja { -fx-background-color: #fbe1df; -fx-text-fill: -error; }
+.oscuro .pastilla.roja { -fx-background-color: #482426; }
 .pastilla.neutra { -fx-background-color: -suave; -fx-text-fill: -gris; }
 .avatar { -fx-alignment: center; -fx-min-width: 34; -fx-min-height: 34; -fx-max-width: 34; -fx-max-height: 34; -fx-background-radius: 17; -fx-font-size: 12px; -fx-font-weight: bold; }
 .tono-0 { -fx-background-color: -azul; -fx-text-fill: -azul-texto; } .tono-1 { -fx-background-color: -morado; -fx-text-fill: -morado-texto; }
@@ -129,6 +148,7 @@
 
 /* Hojas y diálogos */
 .velo { -fx-background-color: -velo; }
+.aviso-hoja { -fx-background-color: -morado; -fx-background-radius: 9; -fx-padding: 12 14; -fx-font-weight: bold; -fx-line-spacing: 3; }
 .hoja { -fx-background-color: -tarjeta; -fx-background-radius: 16; -fx-padding: 28; -fx-spacing: 8; -fx-effect: dropshadow(gaussian, -sombra, 32, 0, 0, 10); }
 .dialog-pane { -fx-pref-width: 460; -fx-background-color: -tarjeta; -fx-padding: 12; }
 .dialog-pane .header-panel, .dialog-pane .button-bar .container { -fx-background-color: -tarjeta; }

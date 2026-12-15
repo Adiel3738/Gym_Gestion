@@ -1,5 +1,7 @@
 package mx.gestiongym.dominio;
 
 public enum Permiso {
+    COBRAR, GESTIONAR_PLANES, GESTIONAR_PAGOS,
+
     ATENDER_SOCIOS, CAMBIAR_ESTADO_SOCIOS, GESTIONAR_USUARIOS, VER_BITACORA
 }

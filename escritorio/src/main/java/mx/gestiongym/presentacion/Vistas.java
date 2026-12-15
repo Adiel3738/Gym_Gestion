@@ -2,6 +2,8 @@ package mx.gestiongym.presentacion;
 
 import java.io.IOException;
 import java.io.UncheckedIOException;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
 import java.util.Locale;
 import java.util.function.Function;
 import javafx.fxml.FXMLLoader;
@@ -16,6 +18,11 @@ import javafx.scene.control.TableCell;
 final class Vistas {
 
     static final Locale MEXICO = Locale.of("es", "MX");
+
+    static final DateTimeFormatter HORA =
+            DateTimeFormatter.ofPattern("hh:mm a", MEXICO).withZone(ZoneId.systemDefault());
+
+    static final DateTimeFormatter FECHA = DateTimeFormatter.ofPattern("dd/MM/yyyy");
 
     private Vistas() {
     }
@@ -41,7 +48,12 @@ final class Vistas {
 
     static Label estado(String valor) {
         Label etiqueta = new Label(valor);
-        etiqueta.getStyleClass().addAll("pastilla", "Activo".equals(valor) ? "verde" : "neutra");
+        etiqueta.getStyleClass().addAll("pastilla", switch (valor) {
+            case "Activo", "Vigente", "Cobrado", "Socio" -> "verde";
+            case "No pagado", "Cancelado" -> "roja";
+            case "Visita suelta" -> "morada";
+            default -> "neutra";
+        });
         return etiqueta;
     }
 

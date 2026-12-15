@@ -11,6 +11,9 @@ import java.time.Instant;
 import java.time.ZoneId;
 import java.time.ZoneOffset;
 import java.util.List;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 import mx.gestiongym.Composicion;
 import mx.gestiongym.dominio.AccesoDenegadoException;
 import mx.gestiongym.dominio.DatosSocio;
@@ -34,7 +37,7 @@ class UsuariosTest {
 
     /** Reloj que la prueba adelanta o atrasa. */
     private static class RelojMovil extends Clock {
-        private Instant ahora = Instant.parse("2026-12-14T15:00:00Z");
+        private volatile Instant ahora = Instant.parse("2026-12-14T15:00:00Z");
         @Override public ZoneId getZone() { return ZoneOffset.UTC; }
         @Override public Clock withZone(ZoneId zona) { return this; }
         @Override public Instant instant() { return ahora; }
@@ -259,9 +262,10 @@ class UsuariosTest {
     void retirarElPermisoAMediasImpideGuardar() {
         admin.usuarios().crear(new DatosUsuario("Sara", "sara", Rol.ADMINISTRADOR), CLAVE, CLAVE);
         var repositorio = new UsuarioRepositorioSqlite(abrirBase());
-        Usuario sara = acceso.entrar("sara", CLAVE).usuario();
+        Autenticado quien = acceso.entrar("sara", CLAVE);
+        Usuario sara = quien.usuario();
         var cifrador = new CifradorInterrumpido();
-        var deSara = new UsuarioServicio(repositorio, cifrador, new Sesion(repositorio, negocio.id(), sara.id()));
+        var deSara = new UsuarioServicio(repositorio, cifrador, new Sesion(repositorio, negocio.id(), quien));
         cifrador.antesDeCifrar = () -> admin.usuarios().editar(sara, "Sara", Rol.EMPLEADO);
         assertThrows(AccesoDenegadoException.class,
                 () -> deSara.crear(new DatosUsuario("Espía", "espia", Rol.ADMINISTRADOR), CLAVE, CLAVE));
@@ -283,6 +287,62 @@ class UsuariosTest {
             reloj.ahora = reloj.ahora.plus(Duration.ofSeconds(61));
         }
         assertNotNull(acceso.entrar("laura", CLAVE));
+    }
+
+    @Test
+    void unIntentoQueEsperoSuTurnoNoQuitaElBloqueoMasReciente() throws Exception {
+        for (String tardia : List.of("equivocada", CLAVE)) {
+            for (int i = 0; i < 4; i++) {
+                rechaza(() -> acceso.entrar("laura", "equivocada"));
+            }
+            var comparando = new CountDownLatch(1);
+            var cifrador = new CifradorInterrumpido();
+            cifrador.antesDeComparar = comparando::countDown;
+            var lento = accesoCon(cifrador);
+            try (var c = abrirBase().conectar(); var q = c.createStatement()) {
+                c.setAutoCommit(false);
+                q.executeUpdate("UPDATE usuarios SET version = version"); // Toma el turno de escritura.
+                var intento = CompletableFuture.supplyAsync(() -> rechaza(() -> lento.entrar("laura", tardia)));
+                assertTrue(comparando.await(5, TimeUnit.SECONDS));
+                Thread.sleep(700); // Termina de comparar y se queda esperando el turno.
+                assertFalse(intento.isDone());
+                reloj.ahora = reloj.ahora.plus(Duration.ofSeconds(2));
+                q.executeUpdate("UPDATE usuarios SET intentos_fallidos = 0, bloqueado_hasta_utc = '"
+                        + reloj.ahora.plus(Duration.ofMinutes(1)) + "'");
+                c.setAutoCommit(true); // Guarda y suelta el turno; commit() abriría otra transacción.
+                intento.get(5, TimeUnit.SECONDS);
+            }
+            assertTrue(rechaza(() -> acceso.entrar("laura", CLAVE)).contains("Espera"));
+            reloj.ahora = reloj.ahora.plus(Duration.ofSeconds(61));
+        }
+        assertNotNull(acceso.entrar("laura", CLAVE));
+    }
+
+    @Test
+    void unAdministradorSinCodigoPuedeTrabajarYRecibeUnoAlEntrar() throws Exception {
+        Usuario pedro = empleado("pedro");
+        try (var c = abrirBase().conectar(); var q = c.createStatement()) {
+            q.executeUpdate("UPDATE usuarios SET hash_recuperacion = NULL");
+        }
+        admin.usuarios().editar(pedro, "Pedro Ruiz", Rol.EMPLEADO);
+        admin.usuarios().cambiarEstado(leer(pedro), false);
+        admin.usuarios().cambiarEstado(leer(pedro), true);
+        assertNull(acceso.iniciarSesion("pedro", CLAVE).codigoRecuperacion());
+        String codigo = acceso.iniciarSesion("laura", CLAVE).codigoRecuperacion();
+        assertNull(acceso.iniciarSesion("laura", CLAVE).codigoRecuperacion(), "solo se entrega una vez");
+        assertNotNull(acceso.recuperar("laura", codigo, "nueva-clave-1", "nueva-clave-1"));
+    }
+
+    @Test
+    void quienDejaDeSerAdministradorNoGeneraCodigosYSuSesionVence() {
+        admin.usuarios().crear(new DatosUsuario("Sara", "sara", Rol.ADMINISTRADOR), CLAVE, CLAVE);
+        Autenticado quien = acceso.entrar("sara", CLAVE);
+        var vigencia = sesion(quien).sesion();
+        vigencia.comprobarVigencia();
+        admin.usuarios().editar(quien.usuario(), "Sara", Rol.EMPLEADO);
+        assertThrows(AccesoDenegadoException.class, vigencia::comprobarVigencia);
+        assertThrows(AccesoDenegadoException.class, () -> acceso.generarCodigo(quien, CLAVE));
+        assertEquals("Cuenta editada", admin.bitacora().recientes().getFirst().accion());
     }
 
     @Test

@@ -20,5 +20,17 @@
 - [x] Recuperación de la cuenta del administrador y bloqueo por intentos
 - [x] Administración de cuentas y consulta de la bitácora
 
-## Siguiente: planes y membresías
-- [ ] Requiere las reglas 1 a 4 de `decisiones.md`
+## Etapa 4: planes y membresías
+- [x] Planes con precio y duración
+- [x] Cobro de membresías en efectivo o transferencia, con folio
+- [x] Estado «Vigente» o «No pagado» y aviso de próximos vencimientos
+- [x] Consulta y cancelación de cobros con motivo
+
+## Etapa 5: visitas e inicio
+- [x] Entrada de socios con su número o teléfono; sin pagar no se registra
+- [x] Visitas sueltas con precio, cobro y folio
+- [x] Inicio con visitas e ingresos de hoy, gráfica de la semana y actividad reciente
+
+## Siguiente: tickets y VPS
+- [ ] Impresión de tickets
+- [ ] Sincronización con el VPS

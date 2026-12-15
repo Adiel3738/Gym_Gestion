@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+<?import mx.gestiongym.presentacion.Icono?>
+<VBox styleClass="contenido" xmlns:fx="http://javafx.com/fxml">
+    <HBox styleClass="fila">
+        <Label text="Planes y precios" styleClass="titulo"/>
+        <Region HBox.hgrow="ALWAYS"/>
+        <Button fx:id="nuevoPlan" text="Nuevo plan" minWidth="-Infinity" onAction="#nuevoPlan" styleClass="principal"><graphic><Icono nombre="membresias"/></graphic></Button>
+    </HBox>
+    <Label text="Los cambios de precio solo afectan los cobros nuevos. Para cobrar, elige al socio en Socios." wrapText="true" styleClass="secundario"/>
+    <VBox styleClass="tarjeta, tarjeta-tabla" VBox.vgrow="ALWAYS">
+        <TableView fx:id="tablaPlanes" VBox.vgrow="ALWAYS">
+            <columnResizePolicy><TableView fx:constant="CONSTRAINED_RESIZE_POLICY_FLEX_LAST_COLUMN"/></columnResizePolicy>
+            <placeholder><Label text="Crea tu primer plan para empezar a cobrar membresías." wrapText="true" styleClass="secundario"/></placeholder>
+            <columns>
+                <TableColumn fx:id="colNombre" text="Plan" minWidth="200" prefWidth="360" sortable="false" reorderable="false"/>
+                <TableColumn fx:id="colPrecio" text="Precio" minWidth="120" prefWidth="150" sortable="false" reorderable="false"/>
+                <TableColumn fx:id="colDuracion" text="Duración" minWidth="110" prefWidth="130" sortable="false" reorderable="false"/>
+                <TableColumn fx:id="colEstado" text="Estado" minWidth="110" maxWidth="140" sortable="false" reorderable="false"/>
+            </columns>
+        </TableView>
+        <HBox styleClass="pie-tabla">
+            <Label fx:id="mensajePlanes" wrapText="true"/>
+            <Region HBox.hgrow="ALWAYS"/>
+            <Button fx:id="editarPlan" text="Editar" minWidth="-Infinity" onAction="#editar"/>
+            <Button fx:id="estadoPlan" minWidth="-Infinity" onAction="#cambiarEstado"/>
+        </HBox>
+    </VBox>
+</VBox>

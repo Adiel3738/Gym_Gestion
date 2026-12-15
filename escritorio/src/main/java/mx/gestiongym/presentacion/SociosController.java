@@ -8,13 +8,9 @@ import javafx.beans.property.ReadOnlyObjectWrapper;
 import javafx.beans.property.ReadOnlyStringWrapper;
 import javafx.css.PseudoClass;
 import javafx.fxml.FXML;
-import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
-import javafx.scene.control.ButtonBar;
-import javafx.scene.control.ButtonType;
 import javafx.scene.control.CheckBox;
 import javafx.scene.control.Label;
-import javafx.scene.control.TableCell;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableRow;
 import javafx.scene.control.TableView;
@@ -30,6 +26,7 @@ public class SociosController {
 
     private final PrincipalController principal;
     private final SocioServicio servicio;
+    private final boolean puedeCambiarEstado;
     private final PauseTransition espera = new PauseTransition(Duration.millis(200));
     private String filtro = "";
     private int consulta;
@@ -47,7 +44,8 @@ public class SociosController {
     @FXML private TableColumn<Socio, String> colAlta;
     @FXML private TableColumn<Socio, String> colEstado;
 
-    SociosController(PrincipalController principal, SocioServicio servicio) {
+    SociosController(PrincipalController principal, SocioServicio servicio, boolean puedeCambiarEstado) {
+        this.puedeCambiarEstado = puedeCambiarEstado;
         this.principal = principal;
         this.servicio = servicio;
     }
@@ -56,40 +54,22 @@ public class SociosController {
     private void initialize() {
         colNumero.setCellValueFactory(f -> new ReadOnlyObjectWrapper<>(f.getValue().numero()));
         colNombre.setCellValueFactory(f -> new ReadOnlyStringWrapper(f.getValue().nombre()));
-        colNombre.setCellFactory(c -> celda(false));
+        colNombre.setCellFactory(c -> Vistas.celda(Vistas::avatar, true));
         colTelefono.setCellValueFactory(f -> new ReadOnlyStringWrapper(f.getValue().telefono()));
         colAlta.setCellValueFactory(f -> new ReadOnlyStringWrapper(FECHA.format(f.getValue().creado())));
         colEstado.setCellValueFactory(f -> new ReadOnlyStringWrapper(f.getValue().activo() ? "Activo" : "Inactivo"));
-        colEstado.setCellFactory(c -> celda(true));
+        colEstado.setCellFactory(c -> Vistas.celda(Vistas::estado, false));
 
         var seleccion = tabla.getSelectionModel().selectedItemProperty();
         editar.disableProperty().bind(seleccion.isNull());
         estado.disableProperty().bind(seleccion.isNull());
         estado.textProperty().bind(Bindings.createStringBinding(
                 () -> seleccion.get() == null || seleccion.get().activo() ? "Dar de baja" : "Reactivar", seleccion));
+        estado.setVisible(puedeCambiarEstado);
+        estado.setManaged(puedeCambiarEstado);
         tabla.setRowFactory(t -> crearFila());
         espera.setOnFinished(e -> cargar(null));
         verInactivos.selectedProperty().addListener((o, antes, ahora) -> cargar(null));
-    }
-
-    /** Celda con etiqueta de estado, o con avatar y nombre. */
-    private static TableCell<Socio, String> celda(boolean esEstado) {
-        return new TableCell<>() {
-            @Override
-            protected void updateItem(String valor, boolean sinDatos) {
-                super.updateItem(valor, sinDatos);
-                setText(sinDatos || esEstado ? null : valor);
-                if (sinDatos || valor == null) {
-                    setGraphic(null);
-                } else if (esEstado) {
-                    Label etiqueta = new Label(valor);
-                    etiqueta.getStyleClass().addAll("pastilla", "Activo".equals(valor) ? "verde" : "neutra");
-                    setGraphic(etiqueta);
-                } else {
-                    setGraphic(Vistas.avatar(valor));
-                }
-            }
-        };
     }
 
     private TableRow<Socio> crearFila() {
@@ -160,7 +140,8 @@ public class SociosController {
     private void cambiarEstado() {
         Socio socio = tabla.getSelectionModel().getSelectedItem();
         boolean activar = !socio.activo();
-        if (!activar && !confirmarBaja(socio)) {
+        if (!activar && !Vistas.confirmar(tabla, "¿Dar de baja a " + socio.nombre() + "?",
+                "Su información se conserva y puedes reactivarlo después.", "Dar de baja")) {
             return;
         }
         Tareas.ejecutar(() -> {
@@ -173,20 +154,5 @@ public class SociosController {
             mensaje.setText(error);
             cargar(socio.id());
         });
-    }
-
-    private boolean confirmarBaja(Socio socio) {
-        ButtonType baja = new ButtonType("Dar de baja", ButtonBar.ButtonData.OK_DONE);
-        ButtonType no = new ButtonType("Cancelar", ButtonBar.ButtonData.CANCEL_CLOSE);
-        Alert alerta = new Alert(Alert.AlertType.CONFIRMATION,
-                "Su información se conserva y puedes reactivarlo después.", baja, no);
-        alerta.initOwner(tabla.getScene().getWindow());
-        alerta.setGraphic(null);
-        alerta.getDialogPane().getStylesheets().setAll(tabla.getScene().getStylesheets());
-        Apariencia.aplicar(alerta.getDialogPane(), Apariencia.oscuro());
-        alerta.getDialogPane().lookupButton(baja).getStyleClass().add("peligro");
-        alerta.setTitle("Dar de baja");
-        alerta.setHeaderText("¿Dar de baja a " + socio.nombre() + "?");
-        return alerta.showAndWait().filter(baja::equals).isPresent();
     }
 }

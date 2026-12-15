@@ -7,6 +7,7 @@ import java.sql.Connection;
 import java.sql.SQLException;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
+import mx.gestiongym.aplicacion.DatosException;
 import org.flywaydb.core.Flyway;
 import org.sqlite.SQLiteConfig;
 import org.sqlite.SQLiteDataSource;
@@ -63,5 +64,27 @@ public final class BaseDatos {
 
     public Connection conectar() throws SQLException {
         return origen.getConnection();
+    }
+
+    @FunctionalInterface
+    interface Operacion<T> {
+        T ejecutar(Connection conexion) throws SQLException;
+    }
+
+    /** Todo lo que haga la operación se guarda junto, o no se guarda nada. */
+    <T> T enTransaccion(Operacion<T> operacion) {
+        try (Connection c = conectar()) {
+            c.setAutoCommit(false);
+            try {
+                T resultado = operacion.ejecutar(c);
+                c.commit();
+                return resultado;
+            } catch (SQLException | RuntimeException e) {
+                c.rollback();
+                throw e;
+            }
+        } catch (SQLException e) {
+            throw new DatosException(e);
+        }
     }
 }

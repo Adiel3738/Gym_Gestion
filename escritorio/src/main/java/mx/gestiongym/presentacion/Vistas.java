@@ -3,9 +3,15 @@ package mx.gestiongym.presentacion;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.util.Locale;
+import java.util.function.Function;
 import javafx.fxml.FXMLLoader;
+import javafx.scene.Node;
 import javafx.scene.Parent;
+import javafx.scene.control.Alert;
+import javafx.scene.control.ButtonBar;
+import javafx.scene.control.ButtonType;
 import javafx.scene.control.Label;
+import javafx.scene.control.TableCell;
 
 final class Vistas {
 
@@ -31,6 +37,40 @@ final class Vistas {
         Label avatar = new Label(iniciales.toUpperCase(MEXICO));
         avatar.getStyleClass().addAll("avatar", "tono-" + Math.floorMod(nombre.hashCode(), 4));
         return avatar;
+    }
+
+    static Label estado(String valor) {
+        Label etiqueta = new Label(valor);
+        etiqueta.getStyleClass().addAll("pastilla", "Activo".equals(valor) ? "verde" : "neutra");
+        return etiqueta;
+    }
+
+    /** Celda que acompaña o sustituye el texto con un elemento gráfico. */
+    static <T> TableCell<T, String> celda(Function<String, Label> grafico, boolean conTexto) {
+        return new TableCell<>() {
+            @Override
+            protected void updateItem(String valor, boolean sinDatos) {
+                super.updateItem(valor, sinDatos);
+                boolean vacia = sinDatos || valor == null;
+                setText(vacia || !conTexto ? null : valor);
+                setGraphic(vacia ? null : grafico.apply(valor));
+            }
+        };
+    }
+
+    /** Pregunta antes de una acción delicada. */
+    static boolean confirmar(Node origen, String pregunta, String explicacion, String accion) {
+        ButtonType si = new ButtonType(accion, ButtonBar.ButtonData.OK_DONE);
+        ButtonType no = new ButtonType("Cancelar", ButtonBar.ButtonData.CANCEL_CLOSE);
+        Alert alerta = new Alert(Alert.AlertType.CONFIRMATION, explicacion, si, no);
+        alerta.initOwner(origen.getScene().getWindow());
+        alerta.setGraphic(null);
+        alerta.getDialogPane().getStylesheets().setAll(origen.getScene().getStylesheets());
+        Apariencia.aplicar(alerta.getDialogPane(), Apariencia.oscuro());
+        alerta.getDialogPane().lookupButton(si).getStyleClass().add("peligro");
+        alerta.setTitle(accion);
+        alerta.setHeaderText(pregunta);
+        return alerta.showAndWait().filter(si::equals).isPresent();
     }
 
     private static String inicial(String palabra) {

@@ -11,10 +11,11 @@ import java.util.concurrent.Executors;
 import java.util.stream.IntStream;
 import mx.gestiongym.infraestructura.sqlite.BaseDatos;
 import mx.gestiongym.infraestructura.sqlite.NegocioRepositorioSqlite;
-import mx.gestiongym.infraestructura.sqlite.SocioRepositorioSqlite;
+import mx.gestiongym.Composicion;
 import mx.gestiongym.dominio.DatosSocio;
 import mx.gestiongym.dominio.Negocio;
 import mx.gestiongym.dominio.Socio;
+import mx.gestiongym.dominio.Usuario;
 import mx.gestiongym.dominio.ValidacionException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -36,7 +37,10 @@ class SocioServicioTest {
     private SocioServicio para(String nombre) throws Exception {
         Negocio negocio = new Negocio(UUID.randomUUID().toString(), nombre);
         new NegocioRepositorioSqlite(base).guardar(negocio);
-        return new SocioServicio(new SocioRepositorioSqlite(base), negocio.id());
+        Servicios servicios = Composicion.abrir(carpeta);
+        Usuario admin = servicios.accesoDe().apply(negocio)
+                .crearAdministrador("Admin", "admin", "clave-segura-1", "clave-segura-1").usuario();
+        return servicios.sesionDe().apply(negocio, admin).socios();
     }
 
     private static DatosSocio datos(String nombre, String telefono) {

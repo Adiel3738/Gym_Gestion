@@ -20,6 +20,8 @@
                 <HBox styleClass="opcion-futura"><Icono nombre="pagos"/><Label minWidth="-Infinity" text="Pagos"/><Region HBox.hgrow="ALWAYS"/><Label minWidth="-Infinity" text="Pronto" styleClass="pronto"/></HBox>
                 <HBox styleClass="opcion-futura"><Icono nombre="reportes"/><Label minWidth="-Infinity" text="Reportes"/><Region HBox.hgrow="ALWAYS"/><Label minWidth="-Infinity" text="Pronto" styleClass="pronto"/></HBox>
                 <Region styleClass="separador"/>
+                <Button fx:id="irEmpleados" text="Empleados" maxWidth="Infinity" onAction="#mostrarEmpleados" styleClass="opcion"><graphic><Icono nombre="empleados"/></graphic></Button>
+                <Button fx:id="irBitacora" text="Bitácora" maxWidth="Infinity" onAction="#mostrarBitacora" styleClass="opcion"><graphic><Icono nombre="bitacora"/></graphic></Button>
                 <HBox styleClass="opcion-futura"><Icono nombre="configuracion"/><Label minWidth="-Infinity" text="Configuración"/><Region HBox.hgrow="ALWAYS"/><Label minWidth="-Infinity" text="Pronto" styleClass="pronto"/></HBox>
                 <Region VBox.vgrow="ALWAYS"/>
                 <HBox styleClass="tema">
@@ -40,6 +42,12 @@
                             <TextField fx:id="busqueda" promptText="Buscar socio (nombre, número o teléfono)" accessibleText="Buscar socio por nombre, número o teléfono" HBox.hgrow="ALWAYS"/>
                             <Label text="Ctrl + K" minWidth="-Infinity" styleClass="tecla"/>
                         </HBox>
+                        <MenuButton fx:id="menuUsuario" maxWidth="230" styleClass="menu-usuario">
+                            <items>
+                                <MenuItem text="Cambiar contraseña" onAction="#cambiarContrasena"/>
+                                <MenuItem text="Cerrar sesión" onAction="#cerrarSesion"/>
+                            </items>
+                        </MenuButton>
                     </HBox>
                 </top>
                 <center><StackPane fx:id="contenido"/></center>

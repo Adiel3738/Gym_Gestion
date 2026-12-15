@@ -7,6 +7,7 @@ import javafx.scene.Scene;
 import javafx.scene.control.Label;
 import mx.gestiongym.aplicacion.Servicios;
 import mx.gestiongym.dominio.Negocio;
+import mx.gestiongym.dominio.Usuario;
 
 /** Decide si se muestra la configuración inicial o la pantalla principal. */
 public class Navegador {
@@ -30,15 +31,30 @@ public class Navegador {
         Tareas.ejecutar(() -> {
             Servicios servicios = abrir.call();
             return new Arranque(servicios, servicios.negocios().actual());
-        }, a -> a.negocio().ifPresentOrElse(n -> mostrarPrincipal(a.servicios(), n),
+        }, a -> a.negocio().ifPresentOrElse(n -> pedirAcceso(a.servicios(), n),
                 () -> mostrar(Vistas.cargar("bienvenida", new BienvenidaController(a.servicios().negocios(),
-                        n -> mostrarPrincipal(a.servicios(), n))))),
+                        n -> pedirAcceso(a.servicios(), n))))),
                 error -> mostrar(aviso("No se pudo preparar la base de datos. "
                         + "Cierra el programa y vuelve a intentarlo. Si continúa, solicita soporte.")));
     }
 
-    private void mostrarPrincipal(Servicios servicios, Negocio negocio) {
-        var principal = new PrincipalController(negocio, servicios.sociosDe().apply(negocio));
+    private void pedirAcceso(Servicios servicios, Negocio negocio) {
+        var acceso = servicios.accesoDe().apply(negocio);
+        var pantallas = new PantallasAcceso(acceso, this::mostrar, u -> mostrarPrincipal(servicios, negocio, u));
+        Tareas.ejecutar(acceso::faltaAdministrador, falta -> {
+            if (falta) {
+                pantallas.crearAdministrador();
+            } else {
+                pantallas.entrar();
+            }
+        }, error -> mostrar(aviso(error)));
+    }
+
+    private void mostrarPrincipal(Servicios servicios, Negocio negocio, Usuario usuario) {
+        var principal = new PrincipalController(negocio, servicios.sesionDe().apply(negocio, usuario), () -> {
+            escena.getAccelerators().clear();
+            pedirAcceso(servicios, negocio);
+        });
         mostrar(Vistas.cargar("principal", principal));
         principal.conectar(escena);
     }

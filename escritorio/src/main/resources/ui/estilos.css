@@ -1,9 +1,9 @@
-/* Estilo inspirado en macOS: superficies claras, azul de acento, esquinas suaves y pocas líneas. */
-.root { -azul: #0071e3; -azul-oscuro: #0060c2; -texto: #1d1d1f; -gris: #65656a; -linea: #dcdce1;
+/* Paleta compartida por el directorio y el registro inicial. */
+.root { -azul: #235bb8; -azul-oscuro: #194890; -texto: #162b46; -gris: #516479; -linea: #d0dbe5;
         -fx-font-family: "Segoe UI"; -fx-font-size: 14px; -fx-background-color: white;
         -fx-accent: -azul; -fx-focus-color: -azul; -fx-faint-focus-color: #0071e333; }
 .label, .check-box { -fx-text-fill: -texto; }
-.fondo { -fx-background-color: #f5f5f7; }
+.fondo { -fx-background-color: linear-gradient(to bottom right, #dceaf4, #f6f9fb 65%, #e3f2ec); }
 .aviso-inicial { -fx-padding: 48; -fx-font-size: 16px; }
 .titulo { -fx-font-size: 28px; -fx-font-weight: bold; }
 .subtitulo { -fx-font-size: 20px; -fx-font-weight: bold; -fx-padding: 0 0 6 0; }
@@ -11,11 +11,20 @@
 .etiqueta { -fx-font-size: 13px; }
 .error { -fx-text-fill: #c9261c; }
 
-.menu { -fx-background-color: #f0f0f4; -fx-border-color: transparent -linea transparent transparent; -fx-padding: 26 12; -fx-spacing: 4; -fx-pref-width: 210; }
-.menu .negocio { -fx-font-size: 16px; -fx-font-weight: bold; -fx-padding: 0 10 16 10; }
-.menu .opcion { -fx-background-color: #dcdce3; -fx-background-radius: 7; -fx-padding: 7 10; }
+.cabecera, .firma { -fx-alignment: center-left; -fx-spacing: 12; }
+.cabecera { -fx-background-color: #152e4b; -fx-padding: 12 32; }
+.firma { -fx-padding: 0 0 14 0; }
+.marca { -fx-font-size: 17px; -fx-font-weight: bold; }
+.cabecera .marca, .cabecera .negocio { -fx-text-fill: white; }
+.negocio { -fx-background-color: #284766; -fx-background-radius: 16; -fx-padding: 5 14; }
+.simbolo { -fx-alignment: center; -fx-spacing: 2; -fx-padding: 6 8; -fx-background-color: #b4eccf; -fx-background-radius: 8; }
+.barra-corta, .barra-larga { -fx-background-color: #183e40; -fx-background-radius: 2; -fx-pref-width: 4; }
+.barra-corta { -fx-pref-height: 10; -fx-max-height: 10; }
+.barra-larga { -fx-pref-height: 19; -fx-max-height: 19; }
 
-.contenido { -fx-padding: 24 28; -fx-spacing: 16; }
+.contenido { -fx-background-color: #f2f6fa; -fx-padding: 20 32 24 32; -fx-spacing: 14; }
+.filtros, .pie-tabla { -fx-alignment: center-left; -fx-spacing: 14; -fx-padding: 12; }
+.pie-tabla { -fx-border-color: -linea transparent transparent transparent; }
 .contenido:disabled, .velo:disabled { -fx-opacity: 1; }
 .fila { -fx-spacing: 10; -fx-alignment: center-left; }
 
@@ -43,7 +52,8 @@
 
 .tarjeta { -fx-background-color: white; -fx-border-color: -linea; -fx-border-radius: 12; -fx-background-radius: 12; -fx-padding: 6; }
 .table-view { -fx-background-color: transparent; -fx-padding: 0; -fx-fixed-cell-size: 42; -fx-table-cell-border-color: transparent; }
-.table-view .column-header-background, .table-view .column-header, .table-view .filler { -fx-background-color: transparent; -fx-size: 34; }
+.table-view .column-header-background { -fx-background-color: #edf3f8; }
+.table-view .column-header, .table-view .filler { -fx-background-color: transparent; -fx-size: 36; }
 .table-view .column-header .label { -fx-alignment: center-left; -fx-text-fill: -gris; -fx-font-size: 12px; -fx-font-weight: normal; -fx-padding: 0 10; }
 .table-cell { -fx-background-color: transparent; -fx-border-width: 0; -fx-background-insets: 0; -fx-border-color: transparent; -fx-alignment: center-left; -fx-padding: 0 10; -fx-text-fill: -texto; }
 .table-row-cell, .table-row-cell:odd { -fx-background-color: #ebebef, white; -fx-background-insets: 0, 0 0 1 0; }

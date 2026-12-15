@@ -3,12 +3,16 @@
 <?import javafx.scene.layout.*?>
 <StackPane xmlns:fx="http://javafx.com/fxml">
     <BorderPane>
-        <left>
-            <VBox styleClass="menu">
-                <Label fx:id="nombreNegocio" wrapText="true" styleClass="negocio"/>
-                <Label text="Socios" maxWidth="Infinity" styleClass="opcion"/>
-            </VBox>
-        </left>
+        <top>
+            <HBox styleClass="cabecera">
+                <HBox styleClass="simbolo" mouseTransparent="true">
+                    <Region styleClass="barra-corta"/><Region styleClass="barra-larga"/><Region styleClass="barra-corta"/>
+                </HBox>
+                <Label text="Gestión Gym" styleClass="marca"/>
+                <Region HBox.hgrow="ALWAYS"/>
+                <Label fx:id="nombreNegocio" maxWidth="360" styleClass="negocio"/>
+            </HBox>
+        </top>
         <center>
             <VBox fx:id="lista" styleClass="contenido">
                 <HBox styleClass="fila">
@@ -16,11 +20,11 @@
                     <Region HBox.hgrow="ALWAYS"/>
                     <Button fx:id="nuevo" text="Nuevo socio" onAction="#nuevoSocio" styleClass="principal"/>
                 </HBox>
-                <HBox styleClass="fila">
-                    <TextField fx:id="busqueda" promptText="Buscar por nombre, número o teléfono" styleClass="busqueda" HBox.hgrow="ALWAYS"/>
-                    <CheckBox fx:id="verInactivos" text="Ver inactivos" minWidth="-Infinity"/>
-                </HBox>
                 <VBox styleClass="tarjeta" VBox.vgrow="ALWAYS">
+                    <HBox styleClass="filtros">
+                        <TextField fx:id="busqueda" promptText="Buscar por nombre, número o teléfono" accessibleText="Buscar socios por nombre, número o teléfono" styleClass="busqueda" HBox.hgrow="ALWAYS"/>
+                        <CheckBox fx:id="verInactivos" text="Ver inactivos" minWidth="-Infinity"/>
+                    </HBox>
                     <TableView fx:id="tabla" VBox.vgrow="ALWAYS">
                         <columnResizePolicy><TableView fx:constant="CONSTRAINED_RESIZE_POLICY_FLEX_LAST_COLUMN"/></columnResizePolicy>
                         <placeholder><Label fx:id="vacio" wrapText="true" styleClass="secundario"/></placeholder>
@@ -32,14 +36,14 @@
                             <TableColumn fx:id="colEstado" text="Estado" minWidth="90" maxWidth="120" sortable="false" reorderable="false"/>
                         </columns>
                     </TableView>
-                </VBox>
-                <HBox styleClass="fila">
+                <HBox styleClass="pie-tabla">
                     <Label fx:id="conteo" styleClass="secundario"/>
                     <Label fx:id="mensaje" wrapText="true"/>
                     <Region HBox.hgrow="ALWAYS"/>
                     <Button fx:id="editar" text="Editar" minWidth="-Infinity" onAction="#editarSocio"/>
                     <Button fx:id="estado" minWidth="-Infinity" onAction="#cambiarEstado"/>
                 </HBox>
+                </VBox>
             </VBox>
         </center>
     </BorderPane>

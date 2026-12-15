@@ -16,12 +16,12 @@ class BaseDatosTest {
     @Test
     void conservaLosDatosAlVolverAAbrir() throws Exception {
         BaseDatos base = new BaseDatos(carpeta);
-        assertEquals("1", base.actualizar());
+        assertEquals("2", base.actualizar());
         try (Connection c = base.conectar(); Statement s = c.createStatement()) {
-            s.executeUpdate("INSERT INTO negocios VALUES ('n1', 'Gym Prueba', NULL, '2026-12-14T00:00:00Z')");
+            s.executeUpdate("INSERT INTO negocios (id_negocio, nombre, telefono, creado_utc) VALUES ('n1', 'Gym Prueba', NULL, '2026-12-14T00:00:00Z')");
         }
         BaseDatos reabierta = new BaseDatos(carpeta);
-        assertEquals("1", reabierta.actualizar());
+        assertEquals("2", reabierta.actualizar());
         try (Connection c = reabierta.conectar(); Statement s = c.createStatement();
              var r = s.executeQuery("SELECT nombre FROM negocios")) {
             assertTrue(r.next());

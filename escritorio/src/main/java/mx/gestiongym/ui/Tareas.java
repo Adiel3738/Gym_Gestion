@@ -1,0 +1,43 @@
+package mx.gestiongym.ui;
+
+import java.util.concurrent.Callable;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.function.Consumer;
+import javafx.concurrent.Task;
+import mx.gestiongym.servicio.ValidacionException;
+
+/** Ejecuta las operaciones de datos en orden y fuera del hilo de la ventana. */
+public final class Tareas {
+
+    private static final ExecutorService HILO =
+            Executors.newSingleThreadExecutor(r -> new Thread(r, "datos"));
+
+    private Tareas() {
+    }
+
+    public static <T> void ejecutar(Callable<T> trabajo, Consumer<T> alTerminar, Consumer<String> alFallar) {
+        Task<T> tarea = new Task<>() {
+            @Override
+            protected T call() throws Exception {
+                return trabajo.call();
+            }
+        };
+        tarea.setOnSucceeded(e -> alTerminar.accept(tarea.getValue()));
+        tarea.setOnFailed(e -> {
+            Throwable error = tarea.getException();
+            if (error instanceof ValidacionException) {
+                alFallar.accept(error.getMessage());
+            } else {
+                System.getLogger("gestiongym").log(System.Logger.Level.ERROR, "Error en una operación", error);
+                alFallar.accept("No se pudo completar la operación. Vuelve a intentarlo.");
+            }
+        });
+        HILO.execute(tarea);
+    }
+
+    /** Deja terminar lo pendiente: al cerrar no se corta un guardado. */
+    public static void cerrar() {
+        HILO.shutdown();
+    }
+}

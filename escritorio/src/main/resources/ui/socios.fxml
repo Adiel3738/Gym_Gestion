@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+<BorderPane xmlns:fx="http://javafx.com/fxml">
+    <left>
+        <VBox styleClass="menu">
+            <Label fx:id="nombreNegocio" wrapText="true" styleClass="negocio"/>
+            <Label text="Socios" maxWidth="Infinity" styleClass="opcion"/>
+        </VBox>
+    </left>
+    <center>
+        <VBox fx:id="lista" styleClass="contenido">
+            <HBox styleClass="fila">
+                <Label text="Socios" styleClass="titulo"/>
+                <Region HBox.hgrow="ALWAYS"/>
+                <Button fx:id="nuevo" text="Nuevo socio" onAction="#nuevoSocio" styleClass="principal"/>
+            </HBox>
+            <HBox styleClass="fila">
+                <TextField fx:id="busqueda" promptText="Buscar por nombre, número o teléfono" HBox.hgrow="ALWAYS"/>
+                <CheckBox fx:id="verInactivos" text="Ver inactivos" minWidth="-Infinity"/>
+            </HBox>
+            <TableView fx:id="tabla" VBox.vgrow="ALWAYS">
+                <columnResizePolicy><TableView fx:constant="CONSTRAINED_RESIZE_POLICY_FLEX_LAST_COLUMN"/></columnResizePolicy>
+                <placeholder><Label fx:id="vacio" wrapText="true"/></placeholder>
+                <columns>
+                    <TableColumn fx:id="colNumero" text="Núm." minWidth="60" maxWidth="80" sortable="false"/>
+                    <TableColumn fx:id="colNombre" text="Nombre" minWidth="160" prefWidth="280" sortable="false"/>
+                    <TableColumn fx:id="colTelefono" text="Teléfono" minWidth="110" prefWidth="140" sortable="false"/>
+                    <TableColumn fx:id="colAlta" text="Alta" minWidth="95" maxWidth="120" sortable="false"/>
+                    <TableColumn fx:id="colEstado" text="Estado" minWidth="80" maxWidth="110" sortable="false"/>
+                </columns>
+            </TableView>
+            <HBox styleClass="fila">
+                <Label fx:id="conteo" styleClass="secundario"/>
+                <Region HBox.hgrow="ALWAYS"/>
+                <Button fx:id="editar" text="Editar" onAction="#editarSocio"/>
+                <Button fx:id="estado" onAction="#cambiarEstado"/>
+            </HBox>
+            <Label fx:id="mensaje" wrapText="true"/>
+        </VBox>
+    </center>
+    <right>
+        <VBox fx:id="formulario" styleClass="formulario" prefWidth="320">
+            <Label fx:id="tituloFormulario" styleClass="subtitulo"/>
+            <Label text="Nombre completo"/>
+            <TextField fx:id="nombre"/>
+            <Label text="Teléfono (opcional)"/>
+            <TextField fx:id="telefono"/>
+            <Label text="Correo (opcional)"/>
+            <TextField fx:id="correo"/>
+            <Label text="Observaciones (opcional)"/>
+            <TextArea fx:id="observaciones" prefRowCount="4" wrapText="true"/>
+            <Label fx:id="errorFormulario" wrapText="true" styleClass="error"/>
+            <HBox styleClass="fila">
+                <Button fx:id="guardar" text="Guardar" defaultButton="true" onAction="#guardarSocio" styleClass="principal"/>
+                <Button fx:id="cancelar" text="Cancelar" cancelButton="true" onAction="#cancelar"/>
+            </HBox>
+        </VBox>
+    </right>
+</BorderPane>

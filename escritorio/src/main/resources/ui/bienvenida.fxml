@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+<StackPane xmlns:fx="http://javafx.com/fxml">
+    <VBox styleClass="bienvenida" maxWidth="460" maxHeight="-Infinity">
+        <Label text="Bienvenido a Gestión Gym" styleClass="titulo"/>
+        <Label text="¿Cómo se llama tu gimnasio?"/>
+        <TextField fx:id="nombre" promptText="Nombre del gimnasio"/>
+        <Label fx:id="error" wrapText="true" styleClass="error"/>
+        <Button fx:id="continuar" text="Continuar" defaultButton="true" onAction="#guardar" styleClass="principal"/>
+    </VBox>
+</StackPane>

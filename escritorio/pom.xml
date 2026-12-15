@@ -9,6 +9,7 @@
   <properties>
     <maven.compiler.release>25</maven.compiler.release>
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+    <carpeta.datos>datos-desarrollo</carpeta.datos>
     <javafx.version>25.0.1</javafx.version>
   </properties>
   <dependencies>
@@ -26,7 +27,7 @@
         <groupId>org.openjfx</groupId><artifactId>javafx-maven-plugin</artifactId><version>0.0.8</version>
         <configuration>
           <mainClass>mx.gestiongym.App</mainClass>
-          <options><option>-Dgestiongym.datos=datos-desarrollo</option></options>
+          <options><option>-Dgestiongym.datos=${carpeta.datos}</option></options>
         </configuration>
       </plugin>
     </plugins>

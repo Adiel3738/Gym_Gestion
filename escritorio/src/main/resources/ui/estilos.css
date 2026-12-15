@@ -1,7 +1,22 @@
-.root { -fx-font-family: "Segoe UI"; -fx-font-size: 14px; -fx-background-color: #f3f5f4; }
-.inicio { -fx-padding: 48; -fx-spacing: 8; }
-.titulo { -fx-font-size: 34px; -fx-font-weight: bold; -fx-text-fill: #17352b; }
-.subtitulo { -fx-font-size: 16px; -fx-text-fill: #4d625a; -fx-padding: 0 0 20 0; }
-.tarjeta { -fx-background-color: white; -fx-background-radius: 8; -fx-border-color: #d5ddd9; -fx-border-radius: 8; -fx-padding: 20; -fx-spacing: 6; }
-.estado { -fx-font-size: 16px; -fx-font-weight: bold; -fx-text-fill: #17352b; }
-.detalle { -fx-text-fill: #4d625a; }
+.root { -fx-font-family: "Segoe UI"; -fx-font-size: 14px; -fx-background-color: #f3f5f4; -fx-accent: #1f6f54; -fx-focus-color: #1f6f54; -fx-faint-focus-color: #1f6f5422; }
+.aviso-inicial { -fx-padding: 48; -fx-font-size: 16px; }
+.titulo { -fx-font-size: 26px; -fx-font-weight: bold; -fx-text-fill: #17352b; }
+.subtitulo { -fx-font-size: 18px; -fx-font-weight: bold; -fx-text-fill: #17352b; -fx-padding: 0 0 8 0; }
+.secundario { -fx-text-fill: #4d625a; }
+.error { -fx-text-fill: #a3231b; }
+.bienvenida { -fx-background-color: white; -fx-background-radius: 8; -fx-padding: 36; -fx-spacing: 12; }
+.menu { -fx-background-color: #17352b; -fx-padding: 24 12; -fx-spacing: 6; -fx-pref-width: 200; }
+.menu .negocio { -fx-text-fill: white; -fx-font-size: 17px; -fx-font-weight: bold; -fx-padding: 0 10 18 10; }
+.menu .opcion { -fx-text-fill: white; -fx-background-color: #2b5546; -fx-background-radius: 6; -fx-padding: 9 10; }
+.contenido { -fx-padding: 24; -fx-spacing: 14; }
+.fila { -fx-spacing: 10; -fx-alignment: center-left; }
+.formulario { -fx-background-color: white; -fx-border-color: transparent transparent transparent #d5ddd9; -fx-padding: 24; -fx-spacing: 7; }
+.button { -fx-padding: 8 14; }
+.text-field { -fx-padding: 8 10; }
+.button.principal { -fx-background-color: #1f6f54; -fx-background-radius: 5; -fx-text-fill: white; }
+.button.principal:hover { -fx-background-color: #195c45; }
+.button.principal:focused { -fx-background-color: #17352b, #1f6f54; -fx-background-insets: -2, 0; -fx-background-radius: 7, 5; }
+.table-view { -fx-fixed-cell-size: 36; }
+.table-cell { -fx-alignment: center-left; }
+.table-row-cell:inactivo .table-cell { -fx-text-fill: #68756f; }
+.table-row-cell:inactivo:selected .table-cell { -fx-text-fill: white; }

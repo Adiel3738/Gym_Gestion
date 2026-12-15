@@ -1,0 +1,130 @@
+package mx.gestiongym.datos;
+
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.text.Normalizer;
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+import java.util.UUID;
+import mx.gestiongym.modelo.DatosSocio;
+import mx.gestiongym.modelo.Socio;
+
+public class SocioRepositorio {
+
+    private static final String COLUMNAS =
+            "id_socio, numero, nombre, telefono, correo, observaciones, activo, creado_utc";
+
+    private final BaseDatos base;
+
+    public SocioRepositorio(BaseDatos base) {
+        this.base = base;
+    }
+
+    public Socio crear(String idNegocio, DatosSocio d) throws SQLException {
+        // El número se calcula dentro del mismo INSERT para que dos altas no lo repitan.
+        String sql = """
+                INSERT INTO socios (id_socio, id_negocio, numero, nombre, telefono, correo, observaciones,
+                                    creado_utc, nombre_busqueda, telefono_busqueda)
+                SELECT ?, ?, COALESCE(MAX(numero), 0) + 1, ?, ?, ?, ?, ?, ?, ?
+                FROM socios WHERE id_negocio = ?
+                """;
+        String id = UUID.randomUUID().toString();
+        try (var c = base.conectar()) {
+            try (var s = c.prepareStatement(sql)) {
+                s.setString(1, id);
+                s.setString(2, idNegocio);
+                s.setString(3, d.nombre());
+                s.setString(4, d.telefono());
+                s.setString(5, d.correo());
+                s.setString(6, d.observaciones());
+                s.setString(7, Instant.now().toString());
+                s.setString(8, normalizar(d.nombre()));
+                s.setString(9, soloDigitos(d.telefono()));
+                s.setString(10, idNegocio);
+                s.executeUpdate();
+            }
+            try (var s = c.prepareStatement("SELECT " + COLUMNAS + " FROM socios WHERE id_socio = ?")) {
+                s.setString(1, id);
+                try (var r = s.executeQuery()) {
+                    r.next();
+                    return leer(r);
+                }
+            }
+        }
+    }
+
+    public boolean actualizar(String idNegocio, String idSocio, DatosSocio d) throws SQLException {
+        String sql = """
+                UPDATE socios SET nombre = ?, telefono = ?, correo = ?, observaciones = ?,
+                                  nombre_busqueda = ?, telefono_busqueda = ?
+                WHERE id_socio = ? AND id_negocio = ?
+                """;
+        try (var c = base.conectar(); var s = c.prepareStatement(sql)) {
+            s.setString(1, d.nombre());
+            s.setString(2, d.telefono());
+            s.setString(3, d.correo());
+            s.setString(4, d.observaciones());
+            s.setString(5, normalizar(d.nombre()));
+            s.setString(6, soloDigitos(d.telefono()));
+            s.setString(7, idSocio);
+            s.setString(8, idNegocio);
+            return s.executeUpdate() == 1;
+        }
+    }
+
+    public boolean cambiarEstado(String idNegocio, String idSocio, boolean activo) throws SQLException {
+        try (var c = base.conectar();
+             var s = c.prepareStatement("UPDATE socios SET activo = ? WHERE id_socio = ? AND id_negocio = ?")) {
+            s.setInt(1, activo ? 1 : 0);
+            s.setString(2, idSocio);
+            s.setString(3, idNegocio);
+            return s.executeUpdate() == 1;
+        }
+    }
+
+    /** Busca por nombre, número exacto o parte del teléfono. */
+    public List<Socio> buscar(String idNegocio, String texto, boolean incluirInactivos, int limite)
+            throws SQLException {
+        String digitos = texto.matches("[\\d\\s()+-]+") ? soloDigitos(texto) : "";
+        String sql = "SELECT " + COLUMNAS + " " + """
+                FROM socios
+                WHERE id_negocio = ? AND (activo = 1 OR ?)
+                  AND (instr(nombre_busqueda, ?) > 0
+                       OR (? <> '' AND (CAST(numero AS TEXT) = ? OR instr(telefono_busqueda, ?) > 0)))
+                ORDER BY nombre_busqueda, numero LIMIT ?
+                """;
+        try (var c = base.conectar(); var s = c.prepareStatement(sql)) {
+            s.setString(1, idNegocio);
+            s.setBoolean(2, incluirInactivos);
+            s.setString(3, normalizar(texto));
+            s.setString(4, digitos);
+            s.setString(5, digitos);
+            s.setString(6, digitos);
+            s.setInt(7, limite);
+            try (var r = s.executeQuery()) {
+                List<Socio> socios = new ArrayList<>();
+                while (r.next()) {
+                    socios.add(leer(r));
+                }
+                return socios;
+            }
+        }
+    }
+
+    private static Socio leer(ResultSet r) throws SQLException {
+        return new Socio(r.getString("id_socio"), r.getInt("numero"), r.getString("nombre"),
+                r.getString("telefono"), r.getString("correo"), r.getString("observaciones"),
+                r.getInt("activo") == 1, Instant.parse(r.getString("creado_utc")));
+    }
+
+    private static String normalizar(String texto) {
+        return Normalizer.normalize(texto, Normalizer.Form.NFD).replaceAll("\\p{M}", "")
+                .toLowerCase(Locale.ROOT).strip().replaceAll("\\s+", " ");
+    }
+
+    private static String soloDigitos(String texto) {
+        return texto == null ? "" : texto.replaceAll("\\D", "");
+    }
+}

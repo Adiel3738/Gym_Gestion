@@ -2,9 +2,13 @@
 
 ## Etapa 1: base del proyecto
 - [x] Estructura de carpetas y repositorio Git
-- [x] Ventana inicial en JavaFX
-- [x] Base SQLite con migraciones (tablas `negocios` y `socios`)
-- [x] Pruebas automáticas de la base
+- [x] Base SQLite con migraciones
+- [x] Pruebas automáticas
 
-## Siguiente: módulo de socios
-- [ ] Alta, búsqueda, edición y baja lógica
+## Etapa 2: socios
+- [x] Nombre del gimnasio en el primer inicio
+- [x] Alta, búsqueda, edición, baja lógica y reactivación
+- [ ] Bitácora de cambios (requiere usuarios; se hará en la etapa 3)
+
+## Siguiente: usuarios y acceso
+- [ ] Administrador y empleado, contraseñas protegidas y permisos

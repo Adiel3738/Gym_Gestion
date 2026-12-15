@@ -3,6 +3,7 @@ package mx.gestiongym.presentacion;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Properties;
 import javafx.css.PseudoClass;
@@ -17,6 +18,7 @@ import javafx.scene.control.TextField;
 import javafx.scene.control.ToggleButton;
 import javafx.scene.input.KeyCombination;
 import javafx.scene.layout.BorderPane;
+import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import mx.gestiongym.aplicacion.Servicios;
 import mx.gestiongym.dominio.Negocio;
@@ -26,12 +28,13 @@ import mx.gestiongym.dominio.Socio;
 /** Marco de la aplicación: menú, buscador, modo oscuro y hojas superpuestas. */
 public class PrincipalController {
 
+    private static final int AVISOS = 8;
     private static final PseudoClass ACTIVA = PseudoClass.getPseudoClass("activa");
 
     private final Servicios.DeSesion sesion;
     private final Runnable alSalir;
     private final InicioController inicio;
-    private final Negocio negocio;
+    private Negocio negocio;
     private final ReportesController reportes;
     private Parent vistaReportes;
     private Parent vistaConfiguracion;
@@ -53,7 +56,7 @@ public class PrincipalController {
     @FXML private StackPane contenido;
     @FXML private StackPane capa;
     @FXML private Label seccion;
-    @FXML private Label version;
+    @FXML private Firma firma;
     @FXML private TextField busqueda;
     @FXML private Button irInicio;
     @FXML private Button irSocios;
@@ -64,6 +67,8 @@ public class PrincipalController {
     @FXML private Button irBitacora;
     @FXML private Button irReportes;
     @FXML private Button irConfiguracion;
+    @FXML private MenuButton campana;
+    @FXML private Region punto;
     @FXML private MenuButton menuUsuario;
     @FXML private MenuItem opcionCodigo;
     @FXML private ToggleButton modoOscuro;
@@ -71,9 +76,9 @@ public class PrincipalController {
     PrincipalController(Negocio negocio, Servicios.DeSesion sesion, Runnable alSalir) {
         this.sesion = sesion;
         this.negocio = negocio;
-        reportes = new ReportesController(sesion.socios(), LocalDate::now);
+        reportes = new ReportesController(sesion.reportes(), LocalDate::now);
         this.alSalir = alSalir;
-        inicio = new InicioController(this, negocio, sesion);
+        inicio = new InicioController(this, sesion);
         socios = new SociosController(this, sesion.socios(), sesion.cobros(), puede(Permiso.CAMBIAR_ESTADO_SOCIOS));
         planes = new PlanesController(this, sesion.planes());
         pagos = new PagosController(this, sesion.cobros());
@@ -84,6 +89,7 @@ public class PrincipalController {
 
     @FXML
     private void initialize() {
+        actualizarGimnasio(negocio);
         vistaInicio = Vistas.cargar("inicio", inicio);
         vistaSocios = Vistas.cargar("socios", socios);
         vistaPlanes = Vistas.cargar("membresias", planes);
@@ -95,14 +101,14 @@ public class PrincipalController {
         vistaBitacora = Vistas.cargar("bitacora", bitacora);
         vistaReportes = Vistas.cargar("reportes", reportes);
         vistaConfiguracion = Vistas.cargar("configuracion", new ConfiguracionController(
-                negocio, sesion.usuario(), modoOscuro.selectedProperty(), this::cambiarContrasena));
+                this, sesion.usuario(), modoOscuro.selectedProperty(), "Versión " + leerVersion(), sesion.respaldos(),
+                sesion.perfilGimnasio()));
         permitir(irReportes, Permiso.VER_REPORTES);
         permitir(irEmpleados, Permiso.GESTIONAR_USUARIOS);
         permitir(irBitacora, Permiso.VER_BITACORA);
         opcionCodigo.setVisible(puede(Permiso.GESTIONAR_USUARIOS));
         menuUsuario.setText(sesion.usuario().nombre());
         menuUsuario.setGraphic(Vistas.avatar(sesion.usuario().nombre()));
-        version.setText("Gym_Gestion v" + leerVersion());
         busqueda.textProperty().addListener((o, antes, ahora) -> {
             if (!ahora.isBlank()) {
                 mostrar(vistaSocios, irSocios, "Socios");
@@ -111,6 +117,16 @@ public class PrincipalController {
         });
         cerrarHoja();
         mostrarInicio();
+    }
+
+    Negocio negocio() {
+        return negocio;
+    }
+
+    void actualizarGimnasio(Negocio cambios) {
+        negocio = cambios;
+        firma.mostrar(negocio);
+        Firma.enVentana(firma.getScene(), negocio);
     }
 
     /** Lo que requiere que la vista ya esté dentro de la ventana. */
@@ -200,7 +216,7 @@ public class PrincipalController {
     }
 
     @FXML
-    private void cambiarContrasena() {
+    void cambiarContrasena() {
         Hoja hoja = new Hoja("Cambiar contraseña", null);
         var actual = hoja.secreto("actual", "Contraseña actual");
         var nueva = hoja.secreto("contrasena", "Contraseña nueva");
@@ -218,7 +234,7 @@ public class PrincipalController {
     }
 
     @FXML
-    private void generarCodigo() {
+    void generarCodigo() {
         Hoja hoja = new Hoja("Código de recuperación",
                 "Confirma tu contraseña para recibir un código nuevo. El anterior dejará de funcionar.");
         var contrasena = hoja.secreto("contrasena", "Contraseña");
@@ -273,12 +289,48 @@ public class PrincipalController {
     }
 
     private void mostrar(Parent vista, Button opcion, String titulo) {
+        if (!contenido.getChildren().contains(vista)) {
+            actualizarAvisos();
+        }
         contenido.getChildren().setAll(vista);
         seccion.setText(titulo);
         for (Button b : List.of(irInicio, irSocios, irMembresias, irVisitas, irPagos, irEmpleados,
                 irBitacora, irReportes, irConfiguracion)) {
             b.pseudoClassStateChanged(ACTIVA, b == opcion);
         }
+    }
+
+    private record Avisos(List<Socio> porVencer, boolean revisarRespaldo) {
+    }
+
+    /** Membresías por vencer y fallas de respaldo. Se revisan al cambiar de pantalla; elegir una membresía abre su cobro. */
+    private void actualizarAvisos() {
+        Tareas.ejecutar(() -> new Avisos(sesion.socios().resumen().porVencer(),
+                puede(Permiso.GESTIONAR_RESPALDOS) && sesion.respaldos().requiereAtencion()), datos -> {
+            var socios = datos.porVencer();
+            int total = socios.size() + (datos.revisarRespaldo() ? 1 : 0);
+            punto.setVisible(total > 0);
+            campana.setAccessibleText(total == 0 ? "Avisos: ninguno" : "Avisos: " + total);
+            List<MenuItem> avisos = new ArrayList<>();
+            if (datos.revisarRespaldo()) {
+                MenuItem aviso = new MenuItem("Revisa los respaldos en Configuración");
+                aviso.setOnAction(e -> mostrarConfiguracion());
+                avisos.add(aviso);
+            }
+            socios.stream().limit(AVISOS).forEach(s -> {
+                MenuItem aviso = new MenuItem(s.nombre() + " · vence "
+                        + Vistas.plazo(s.pagadoHasta()).toLowerCase(Vistas.MEXICO));
+                aviso.setOnAction(e -> cobrarA(s));
+                avisos.add(aviso);
+            });
+            if (socios.isEmpty() || socios.size() > AVISOS) {
+                MenuItem nota = new MenuItem(socios.isEmpty() ? "No hay membresías por vencer"
+                        : "Y " + (socios.size() - AVISOS) + " más");
+                nota.setDisable(true);
+                avisos.add(nota);
+            }
+            campana.getItems().setAll(avisos);
+        }, error -> punto.setVisible(false));
     }
 
     private static String leerVersion() {

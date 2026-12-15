@@ -2,32 +2,39 @@
 <?import javafx.scene.control.*?>
 <?import javafx.scene.layout.*?>
 <?import mx.gestiongym.presentacion.Icono?>
-<ScrollPane fitToWidth="true" xmlns:fx="http://javafx.com/fxml">
+<ScrollPane fitToWidth="true" hbarPolicy="NEVER" xmlns:fx="http://javafx.com/fxml">
     <VBox styleClass="contenido">
-        <Label text="Altas de socios" styleClass="titulo"/>
-        <Label text="Consulta cuántos socios se registraron en un periodo y cuántos siguen activos." wrapText="true" styleClass="secundario"/>
-        <VBox styleClass="tarjeta">
-            <Label text="Periodo de alta" styleClass="encabezado"/>
-            <FlowPane hgap="16" vgap="10" rowValignment="BOTTOM">
-                <VBox spacing="4"><Label text="Desde"/><DatePicker fx:id="desde" editable="false" prefWidth="160" accessibleText="Fecha inicial"/></VBox>
-                <VBox spacing="4"><Label text="Hasta"/><DatePicker fx:id="hasta" editable="false" prefWidth="160" accessibleText="Fecha final"/></VBox>
-                <Button fx:id="consultar" text="Consultar" onAction="#actualizar" styleClass="principal"/>
-            </FlowPane>
-        </VBox>
-        <FlowPane hgap="12" vgap="12">
-            <HBox styleClass="indicador, azul" prefWidth="185">
-                <Icono nombre="socios"/>
-                <VBox><Label text="Total de altas" styleClass="fuerte"/><Label fx:id="totalAltas" text="—" styleClass="cifra"/></VBox>
-            </HBox>
-            <HBox styleClass="indicador, verde" prefWidth="185">
-                <Icono nombre="visitas"/>
-                <VBox><Label text="Activos hoy" styleClass="fuerte"/><Label fx:id="altasActivas" text="—" styleClass="cifra"/></VBox>
-            </HBox>
-            <HBox styleClass="indicador, ambar" prefWidth="185">
-                <Icono nombre="reloj"/>
-                <VBox><Label text="Inactivos hoy" styleClass="fuerte"/><Label fx:id="altasInactivas" text="—" styleClass="cifra"/></VBox>
-            </HBox>
+        <HBox styleClass="fila"><Label text="Ingresos y asistencia" styleClass="titulo"/><Label fx:id="aviso" wrapText="true" styleClass="secundario"/></HBox>
+        <FlowPane fx:id="periodo" hgap="10" vgap="10" rowValignment="BOTTOM" styleClass="tarjeta">
+            <VBox spacing="4"><Label text="Desde" styleClass="etiqueta"/><DatePicker fx:id="desde" editable="false" prefWidth="140" accessibleText="Fecha inicial"/></VBox>
+            <VBox spacing="4"><Label text="Hasta" styleClass="etiqueta"/><DatePicker fx:id="hasta" editable="false" prefWidth="140" accessibleText="Fecha final"/></VBox>
+            <Button fx:id="consultar" text="Consultar" onAction="#actualizar" styleClass="principal"/>
+            <Button fx:id="verHoy" text="Hoy" onAction="#verHoy"/>
+            <Button fx:id="verSemana" text="Esta semana" onAction="#verSemana"/>
+            <Button fx:id="verMes" text="Este mes" onAction="#verMes"/>
         </FlowPane>
-        <Label fx:id="aviso" wrapText="true" styleClass="secundario"/>
+        <GridPane hgap="18" vgap="18">
+            <columnConstraints><ColumnConstraints percentWidth="33.33"/><ColumnConstraints percentWidth="33.33"/><ColumnConstraints percentWidth="33.34"/></columnConstraints>
+            <HBox styleClass="indicador, morado">
+                <Icono nombre="pagos"/>
+                <VBox><Label text="Ingresos" styleClass="fuerte"/><Label fx:id="totalIngresos" styleClass="cifra"/><Label fx:id="totalCobros" styleClass="detalle"/></VBox>
+            </HBox>
+            <HBox styleClass="indicador, verde" GridPane.columnIndex="1">
+                <Icono nombre="visitas"/>
+                <VBox><Label text="Visitas" styleClass="fuerte"/><Label fx:id="totalVisitas" styleClass="cifra"/><Label fx:id="tiposVisita" styleClass="detalle"/></VBox>
+            </HBox>
+            <HBox styleClass="indicador, azul" GridPane.columnIndex="2">
+                <Icono nombre="socio-nuevo"/>
+                <VBox><Label text="Socios nuevos" styleClass="fuerte"/><Label fx:id="totalAltas" styleClass="cifra"/><Label fx:id="estadoAltas" styleClass="detalle"/></VBox>
+            </HBox>
+        </GridPane>
+        <GridPane hgap="18" vgap="18">
+            <columnConstraints><ColumnConstraints percentWidth="50"/><ColumnConstraints percentWidth="50"/></columnConstraints>
+            <VBox styleClass="tarjeta"><Label text="Ingresos por concepto" styleClass="encabezado"/><VBox fx:id="porConcepto" spacing="12"/></VBox>
+            <VBox styleClass="tarjeta" GridPane.columnIndex="1"><Label text="Ingresos por forma de pago" styleClass="encabezado"/><VBox fx:id="porForma" spacing="12"/></VBox>
+            <VBox styleClass="tarjeta" GridPane.rowIndex="1" GridPane.columnSpan="2"><Label text="Visitas por hora" styleClass="encabezado"/><HBox fx:id="porHora" styleClass="grafica"/></VBox>
+            <VBox styleClass="tarjeta" GridPane.rowIndex="2"><Label text="Socios que más vienen" styleClass="encabezado"/><VBox fx:id="masConstantes" spacing="12"/></VBox>
+            <VBox styleClass="tarjeta" GridPane.rowIndex="2" GridPane.columnIndex="1"><Label text="Cobrado por cada cuenta" styleClass="encabezado"/><VBox fx:id="porEmpleado" spacing="12"/></VBox>
+        </GridPane>
     </VBox>
 </ScrollPane>

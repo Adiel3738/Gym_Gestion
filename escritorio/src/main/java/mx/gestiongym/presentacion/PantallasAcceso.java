@@ -10,16 +10,19 @@ import javafx.scene.layout.StackPane;
 import mx.gestiongym.aplicacion.AccesoServicio;
 import mx.gestiongym.aplicacion.Autenticado;
 import mx.gestiongym.aplicacion.PrimerAcceso;
+import mx.gestiongym.dominio.Negocio;
 
 /** Crear al administrador, iniciar sesión y recuperar la cuenta. */
 final class PantallasAcceso {
 
     private final AccesoServicio acceso;
+    private final Negocio negocio;
     private final Consumer<Parent> mostrar;
     private final Consumer<Autenticado> alEntrar;
 
-    PantallasAcceso(AccesoServicio acceso, Consumer<Parent> mostrar, Consumer<Autenticado> alEntrar) {
+    PantallasAcceso(AccesoServicio acceso, Negocio negocio, Consumer<Parent> mostrar, Consumer<Autenticado> alEntrar) {
         this.acceso = acceso;
+        this.negocio = negocio;
         this.mostrar = mostrar;
         this.alEntrar = alEntrar;
     }
@@ -100,6 +103,7 @@ final class PantallasAcceso {
     }
 
     private void presentar(Hoja hoja) {
+        hoja.getChildren().addFirst(new Firma(negocio));
         StackPane fondo = new StackPane(hoja);
         fondo.getStyleClass().add("fondo");
         mostrar.accept(fondo);

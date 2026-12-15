@@ -3,10 +3,16 @@ package mx.gestiongym.infraestructura.sqlite;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
 import java.sql.Connection;
 import java.sql.SQLException;
+import java.time.Instant;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
 import mx.gestiongym.aplicacion.DatosException;
 import org.flywaydb.core.Flyway;
 import org.sqlite.SQLiteConfig;
@@ -16,6 +22,8 @@ import org.sqlite.SQLiteDataSource;
 public final class BaseDatos {
 
     private static final DateTimeFormatter MARCA = DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss-SSS");
+
+    private static final String DIARIA = "gimnasio-diario-";
 
     private final Path archivo;
     private final SQLiteDataSource origen;
@@ -49,6 +57,45 @@ public final class BaseDatos {
     Path respaldar(String motivo) throws IOException, SQLException {
         Path carpeta = Files.createDirectories(archivo.resolveSibling("respaldos"));
         Path copia = carpeta.resolve("gimnasio-" + motivo + "-" + LocalDateTime.now().format(MARCA) + ".db");
+        copiarA(copia);
+        return copia;
+    }
+
+    /** Renueva la copia del día. La anterior solo se reemplaza cuando la nueva ya pasó la revisión. */
+    void respaldarDia(LocalDate dia, int conservar) throws IOException, SQLException {
+        Path carpeta = Files.createDirectories(archivo.resolveSibling("respaldos"));
+        Path nueva = carpeta.resolve("nueva-" + UUID.randomUUID() + ".tmp");
+        try {
+            copiarA(nueva);
+            Files.move(nueva, carpeta.resolve(DIARIA + dia + ".db"), StandardCopyOption.REPLACE_EXISTING);
+        } finally {
+            Files.deleteIfExists(nueva);
+        }
+        var copias = copiasDiarias();
+        for (Path sobrante : copias.subList(0, Math.max(0, copias.size() - conservar))) {
+            Files.deleteIfExists(sobrante);
+        }
+    }
+
+    Optional<Instant> ultimaCopiaDiaria() throws IOException {
+        var copias = copiasDiarias();
+        return copias.isEmpty() ? Optional.empty()
+                : Optional.of(Files.getLastModifiedTime(copias.getLast()).toInstant());
+    }
+
+    /** De la más antigua a la más reciente, según la fecha de su nombre. */
+    private List<Path> copiasDiarias() throws IOException {
+        Path carpeta = archivo.resolveSibling("respaldos");
+        if (!Files.isDirectory(carpeta)) {
+            return List.of();
+        }
+        try (var archivos = Files.list(carpeta)) {
+            return archivos.filter(a -> a.getFileName().toString().matches(DIARIA + "\\d{4}-\\d\\d-\\d\\d\\.db"))
+                    .sorted().toList();
+        }
+    }
+
+    private void copiarA(Path copia) throws SQLException {
         try (var c = conectar(); var s = c.prepareStatement("VACUUM INTO ?")) {
             s.setString(1, copia.toString());
             s.execute();
@@ -61,7 +108,6 @@ public final class BaseDatos {
                 throw new SQLException("El respaldo no pasó la revisión de integridad");
             }
         }
-        return copia;
     }
 
     public Connection conectar() throws SQLException {

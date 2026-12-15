@@ -8,8 +8,10 @@
 | Registrar entradas y cobrar visitas sueltas | Sí | Sí |
 | Crear planes y cambiar precios, también el de la visita suelta | Sí | No |
 | Ver cobros e ingresos, y cancelar cobros | Sí | No |
+| Ver reportes | Sí | No |
 | Administrar cuentas | Sí | No |
 | Ver la bitácora | Sí | No |
+| Ver y configurar los respaldos | Sí | No |
 
 - Los permisos se revisan en `aplicacion`, en cada operación; ocultar botones es solo una ayuda visual.
 - Contraseñas y códigos de recuperación se guardan con Argon2id, nunca legibles.

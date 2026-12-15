@@ -7,7 +7,7 @@
         <VBox styleClass="tarjeta" HBox.hgrow="ALWAYS">
             <Label text="Registra tu entrada" styleClass="titulo"/>
             <HBox styleClass="fila">
-                <TextField fx:id="campoSocio" promptText="Número de socio o teléfono" accessibleText="Número de socio o teléfono" onAction="#registrar" styleClass="campo-grande" HBox.hgrow="ALWAYS"/>
+                <TextField fx:id="campoSocio" promptText="Número o teléfono" accessibleText="Número de socio o teléfono" onAction="#registrar" styleClass="campo-grande" HBox.hgrow="ALWAYS"/>
                 <Button fx:id="registrarEntrada" text="Registrar entrada" minWidth="-Infinity" onAction="#registrar" styleClass="principal, boton-grande"><graphic><Icono nombre="visitas"/></graphic></Button>
             </HBox>
             <HBox fx:id="resultado" styleClass="resultado">

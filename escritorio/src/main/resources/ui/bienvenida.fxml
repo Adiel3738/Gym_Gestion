@@ -1,19 +1,18 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <?import javafx.scene.control.*?>
 <?import javafx.scene.layout.*?>
-<?import mx.gestiongym.presentacion.Icono?>
 <StackPane styleClass="fondo" xmlns:fx="http://javafx.com/fxml">
     <VBox styleClass="hoja" maxWidth="440" maxHeight="-Infinity">
-        <HBox styleClass="firma">
-            <StackPane styleClass="simbolo"><Icono nombre="marca"/></StackPane>
-            <VBox>
-                <Label text="Gym_Gestion" styleClass="marca"/>
-                <Label text="Gestión de Gimnasios" styleClass="nota"/>
-            </VBox>
-        </HBox>
         <Label text="Configura tu gimnasio" styleClass="titulo"/>
+        <Label text="El nombre y el logo aparecerán en todo el programa." wrapText="true" styleClass="secundario"/>
         <Label text="Nombre del gimnasio" styleClass="etiqueta"/>
         <TextField fx:id="nombre" promptText="Ej. Gimnasio Central" accessibleText="Nombre del gimnasio"/>
+        <Label text="Teléfono (opcional)" styleClass="etiqueta"/>
+        <TextField fx:id="telefono" accessibleText="Teléfono del gimnasio"/>
+        <Label text="Dirección (opcional)" styleClass="etiqueta"/>
+        <TextField fx:id="direccion" accessibleText="Dirección del gimnasio"/>
+        <Label text="Logo (opcional)" styleClass="etiqueta"/>
+        <VBox fx:id="elegirLogo"/>
         <Label fx:id="error" wrapText="true" styleClass="error"/>
         <Button fx:id="continuar" text="Continuar" maxWidth="Infinity" defaultButton="true" onAction="#guardar" styleClass="principal"/>
     </VBox>

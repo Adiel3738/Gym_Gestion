@@ -2,19 +2,52 @@
 <?import javafx.scene.control.*?>
 <?import javafx.scene.layout.*?>
 <?import mx.gestiongym.presentacion.Icono?>
-<ScrollPane fitToWidth="true" xmlns:fx="http://javafx.com/fxml">
+<ScrollPane fitToWidth="true" hbarPolicy="NEVER" xmlns:fx="http://javafx.com/fxml">
     <VBox styleClass="contenido">
-        <Label text="Configuración del puesto" styleClass="titulo"/>
+        <Label text="Tu cuenta y este equipo" styleClass="titulo"/>
         <VBox styleClass="tarjeta">
-            <HBox styleClass="fila"><Icono nombre="tema"/><Label text="Apariencia" styleClass="encabezado"/></HBox>
-            <CheckBox fx:id="temaOscuro" text="Usar modo oscuro"/>
-            <Label text="Se guarda para tu usuario de Windows en este equipo." wrapText="true" styleClass="secundario"/>
+            <Label text="Mi cuenta" styleClass="encabezado"/>
+            <HBox styleClass="fila">
+                <StackPane fx:id="retrato"/>
+                <VBox HBox.hgrow="ALWAYS"><Label fx:id="cuenta" styleClass="fuerte"/><Label fx:id="rol" styleClass="secundario"/></VBox>
+                <Button fx:id="codigoNuevo" text="Generar código de recuperación" minWidth="-Infinity" onAction="#generarCodigo"/>
+                <Button fx:id="cambiarClave" text="Cambiar contraseña" minWidth="-Infinity" onAction="#cambiarClave" styleClass="principal"/>
+            </HBox>
+        </VBox>
+        <VBox fx:id="respaldos" styleClass="tarjeta">
+            <Label text="Respaldos" styleClass="encabezado"/>
+            <HBox styleClass="fila">
+                <StackPane styleClass="ficha-icono, azul"><Icono nombre="copia"/></StackPane>
+                <VBox HBox.hgrow="ALWAYS"><Label text="En este equipo" styleClass="fuerte"/><Label fx:id="estadoLocal" wrapText="true" styleClass="secundario"/></VBox>
+                <Button fx:id="copiarAhora" text="Copiar ahora" minWidth="-Infinity" onAction="#copiar"/>
+            </HBox>
+            <HBox styleClass="fila">
+                <StackPane styleClass="ficha-icono, verde"><Icono nombre="nube"/></StackPane>
+                <VBox HBox.hgrow="ALWAYS"><Label text="En la web" styleClass="fuerte"/><Label fx:id="estadoWeb" wrapText="true" styleClass="secundario"/></VBox>
+                <Button fx:id="subirAhora" text="Subir ahora" minWidth="-Infinity" onAction="#subir"/>
+                <Button fx:id="conectarWeb" text="Configurar" minWidth="-Infinity" onAction="#conectar"/>
+            </HBox>
         </VBox>
         <VBox styleClass="tarjeta">
-            <HBox styleClass="fila"><Icono nombre="empleados"/><Label text="Mi cuenta" styleClass="encabezado"/></HBox>
-            <Label fx:id="gimnasio" styleClass="fuerte"/>
-            <Label fx:id="cuenta" styleClass="secundario"/>
-            <Button fx:id="cambiarClave" text="Cambiar mi contraseña" onAction="#cambiarClave"/>
+            <Label text="Apariencia" styleClass="encabezado"/>
+            <HBox styleClass="fila">
+                <StackPane styleClass="ficha-icono, morado"><Icono nombre="tema"/></StackPane>
+                <VBox HBox.hgrow="ALWAYS"><Label text="Modo oscuro" styleClass="fuerte"/><Label text="Se guarda para tu usuario de Windows en este equipo." wrapText="true" styleClass="secundario"/></VBox>
+                <ToggleButton fx:id="temaOscuro" accessibleText="Modo oscuro" styleClass="interruptor"><graphic><Region styleClass="perilla"/></graphic></ToggleButton>
+            </HBox>
+        </VBox>
+        <VBox styleClass="tarjeta">
+            <Label text="Gimnasio" styleClass="encabezado"/>
+            <HBox styleClass="fila">
+                <StackPane fx:id="logoPerfil" styleClass="simbolo"><Icono nombre="marca"/></StackPane>
+                <VBox minWidth="0" HBox.hgrow="ALWAYS">
+                    <Label fx:id="gimnasio" wrapText="true" styleClass="fuerte"/>
+                    <Label fx:id="contactoGimnasio" wrapText="true" styleClass="secundario"/>
+                    <Label fx:id="versionPrograma" styleClass="secundario"/>
+                </VBox>
+                <Button fx:id="editarGimnasio" text="Editar gimnasio" minWidth="-Infinity" onAction="#editarGimnasio"/>
+            </HBox>
+            <Label fx:id="avisoGimnasio" wrapText="true" styleClass="secundario"/>
         </VBox>
     </VBox>
 </ScrollPane>

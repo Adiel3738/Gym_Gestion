@@ -3,6 +3,7 @@ package mx.gestiongym.presentacion;
 import java.util.concurrent.Callable;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
 import java.util.function.Consumer;
 import javafx.concurrent.Task;
 import mx.gestiongym.dominio.AccesoDenegadoException;
@@ -55,5 +56,10 @@ public final class Tareas {
     /** Deja terminar lo pendiente: al cerrar no se corta un guardado. */
     public static void cerrar() {
         HILO.shutdown();
+        try {
+            HILO.awaitTermination(10, TimeUnit.SECONDS); // La copia final debe incluir ese último guardado.
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
     }
 }

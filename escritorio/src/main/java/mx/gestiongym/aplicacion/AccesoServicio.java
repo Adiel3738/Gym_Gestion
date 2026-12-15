@@ -57,6 +57,14 @@ public class AccesoServicio {
         return new Autenticado(comprobar(acceso, contrasena, false, "Usuario o contraseña incorrectos."));
     }
 
+    Usuario confirmarContrasena(Usuario quien, String contrasena) {
+        Usuario confirmado = comprobar(quien.acceso(), contrasena, false, "La contraseña no es correcta.");
+        if (!confirmado.id().equals(quien.id())) {
+            throw new ValidacionException("La cuenta cambió. Vuelve a iniciar sesión.");
+        }
+        return confirmado;
+    }
+
     /** Como {@link #entrar}, pero entrega un código de recuperación al administrador que aún no tiene. */
     public PrimerAcceso iniciarSesion(String acceso, String contrasena) {
         Autenticado quien = entrar(acceso, contrasena);

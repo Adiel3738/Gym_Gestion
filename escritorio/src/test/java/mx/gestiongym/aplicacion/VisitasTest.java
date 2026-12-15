@@ -118,6 +118,14 @@ class VisitasTest {
     }
 
     @Test
+    void unaVisitaConLaHoraAdelantadaNoBloqueaLasSiguientes() {
+        pagar(ana, "2026-01-05");
+        entrar("2026-01-20T09:00", "1"); // El reloj de Windows estaba mal y después se corrigió.
+        assertEquals(Resultado.REGISTRADA, entrar("2026-01-06T09:00", "1"));
+        assertEquals(Resultado.REPETIDA, entrar("2026-01-06T09:05", "1"));
+    }
+
+    @Test
     void laVisitaSueltaSeCobraYApareceEnPagosConSuFolio() {
         assertTrue(empleado.visitas().precioSuelta().isEmpty());
         assertThrows(ValidacionException.class,
@@ -170,6 +178,44 @@ class VisitasTest {
         assertThrows(AccesoDenegadoException.class, () -> empleado.visitas().cambiarPrecioSuelta(PRECIO));
         assertThrows(AccesoDenegadoException.class, () -> empleado.cobros().ingresos());
         assertThrows(ValidacionException.class, () -> admin.visitas().cambiarPrecioSuelta(new Dinero(0)));
+    }
+
+    @Test
+    void elReporteSumaSoloElPeriodoSinLoCancelado() throws Exception {
+        pagar(ana, "2026-01-05");
+        // La fecha del cobro es la real; aquí se simula para probar los límites del periodo.
+        try (var c = base.conectar(); var q = c.createStatement()) {
+            q.executeUpdate("DROP TRIGGER pagos_sin_cambios");
+            q.executeUpdate("UPDATE pagos SET cobrado_utc = '" + reloj("2026-01-05T00:00").instant() + "'");
+        }
+        entrar("2026-01-05T09:00", "1");
+        entrar("2026-01-06T19:59", "1");
+        entrar("2026-01-07T09:00", "1"); // Fuera del periodo.
+        var dia5 = LocalDate.parse("2026-01-05");
+        Reporte enero = admin.reportes().consultar(dia5, dia5.plusDays(1));
+        assertEquals(Dinero.leer("450"), enero.ingresos());
+        assertEquals(1, enero.cobros());
+        assertEquals(List.of(new Reporte.Parte("Mensual", 45000)), enero.porConcepto());
+        assertEquals(List.of(new Reporte.Parte("Efectivo", 45000)), enero.porForma());
+        assertEquals(List.of(new Reporte.Parte("Pedro", 45000)), enero.porEmpleado());
+        assertEquals(List.of(new Reporte.Parte("Ana", 2)), enero.masConstantes());
+        assertEquals(2, enero.visitasSocios());
+        assertEquals(1, enero.porHora().get(9));
+        assertEquals(1, enero.porHora().get(19));
+        assertEquals(new Dinero(0), admin.reportes().consultar(dia5.minusDays(3), dia5.minusDays(1)).ingresos());
+
+        admin.visitas().cambiarPrecioSuelta(PRECIO);
+        Cobro cobro = empleado.visitas().cobrarSuelta("Luis", PRECIO, FormaPago.TRANSFERENCIA);
+        LocalDate hoy = LocalDate.now();
+        assertEquals(1, admin.reportes().consultar(hoy, hoy).visitasSueltas());
+        admin.cobros().cancelar(cobro, "error");
+        Reporte sinNada = admin.reportes().consultar(hoy, hoy);
+        assertEquals(new Dinero(0), sinNada.ingresos());
+        assertEquals(0, sinNada.cobros() + sinNada.visitasSueltas());
+        assertTrue(sinNada.porForma().isEmpty());
+
+        assertThrows(ValidacionException.class, () -> admin.reportes().consultar(hoy, hoy.minusDays(1)));
+        assertThrows(AccesoDenegadoException.class, () -> empleado.reportes().consultar(hoy, hoy));
     }
 
     @Test

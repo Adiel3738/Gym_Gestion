@@ -2,8 +2,10 @@ package mx.gestiongym.infraestructura.sqlite;
 
 import java.sql.Connection;
 import java.sql.SQLException;
+import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -24,7 +26,7 @@ import mx.gestiongym.dominio.Socio;
 public class VisitaRepositorioSqlite implements VisitaRepositorio {
 
     /** Al cancelar el cobro de una visita suelta, la visita deja de contar. */
-    private static final String VALIDAS = " LEFT JOIN pagos p ON p.id_pago = v.id_pago "
+    static final String VALIDAS = " LEFT JOIN pagos p ON p.id_pago = v.id_pago "
             + "WHERE v.id_negocio = ? AND p.cancelado_utc IS NULL ";
 
     private final BaseDatos base;
@@ -47,7 +49,7 @@ public class VisitaRepositorioSqlite implements VisitaRepositorio {
             if (!socio.pagado(hoy)) {
                 return new Entrada(Resultado.NO_PAGADO, socio);
             }
-            if (entroDespuesDe(c, socio, repetidaDesde)) {
+            if (entroCerca(c, socio, repetidaDesde, ahora)) {
                 return new Entrada(Resultado.REPETIDA, socio);
             }
             insertar(c, idNegocio, socio.id(), null, null, hoy, ahora, m);
@@ -80,12 +82,26 @@ public class VisitaRepositorioSqlite implements VisitaRepositorio {
         }
     }
 
-    private static boolean entroDespuesDe(Connection c, Socio socio, Instant limite) throws SQLException {
+    /**
+     * Busca otra visita cercana, antes o después: dos ventanas a la vez pueden guardar en distinto orden.
+     * Las muy posteriores se ignoran, porque quedan así si el reloj del equipo estuvo adelantado.
+     */
+    private static boolean entroCerca(Connection c, Socio socio, Instant desde, Instant ahora) throws SQLException {
+        Instant hasta = ahora.plus(Duration.between(desde, ahora));
+        // El texto acota por segundos completos; la comparación exacta se hace con las fechas.
         try (var s = c.prepareStatement(
-                "SELECT registrada_utc FROM visitas WHERE id_socio = ? ORDER BY registrada_utc DESC LIMIT 1")) {
+                "SELECT registrada_utc FROM visitas WHERE id_socio = ? AND registrada_utc BETWEEN ? AND ?")) {
             s.setString(1, socio.id());
+            s.setString(2, desde.truncatedTo(ChronoUnit.SECONDS).toString().replace("Z", ""));
+            s.setString(3, hasta.plusSeconds(1).truncatedTo(ChronoUnit.SECONDS).toString());
             try (var r = s.executeQuery()) {
-                return r.next() && Instant.parse(r.getString(1)).isAfter(limite);
+                while (r.next()) {
+                    Instant visita = Instant.parse(r.getString(1));
+                    if (visita.isAfter(desde) && visita.isBefore(hasta)) {
+                        return true;
+                    }
+                }
+                return false;
             }
         }
     }

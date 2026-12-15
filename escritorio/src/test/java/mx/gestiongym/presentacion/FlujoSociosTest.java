@@ -42,12 +42,12 @@ class FlujoSociosTest {
         var admin = servicios.accesoDe().apply(negocio)
                 .crearAdministrador("Laura", "laura", "gimnasio-2026", "gimnasio-2026").autenticado();
         var hoy = new AtomicReference<>(LocalDate.of(2026, 12, 14));
-        var reportes = new ReportesController(servicios.sesionDe().apply(negocio, admin).socios(), hoy::get);
+        var reportes = new ReportesController(servicios.sesionDe().apply(negocio, admin).reportes(), hoy::get);
         escena = enVentana(() -> new Scene(Vistas.cargar("reportes", reportes)));
 
         hoy.set(LocalDate.of(2026, 12, 15));
         assertEquals(hoy.get(), enVentana(() -> { reportes.actualizar(); return fecha("#hasta").getValue(); }));
-        esperar(() -> !fecha("#hasta").isDisabled());
+        esperar(() -> !nodo("#periodo").isDisabled());
 
         var elegida = LocalDate.of(2026, 12, 10);
         assertEquals(elegida, enVentana(() -> {
@@ -55,7 +55,7 @@ class FlujoSociosTest {
             reportes.actualizar();
             return fecha("#hasta").getValue();
         }));
-        esperar(() -> !fecha("#hasta").isDisabled()); // Deja terminar la consulta antes de borrar la base.
+        esperar(() -> !nodo("#periodo").isDisabled()); // Deja terminar la consulta antes de borrar la base.
     }
 
     private DatePicker fecha(String id) {
@@ -119,7 +119,7 @@ class FlujoSociosTest {
 
         pulsar("#irReportes");
         esperar(() -> nodo("#totalAltas") != null && texto("#totalAltas").equals("1"));
-        assertEquals("0", enVentana(() -> texto("#altasInactivas")));
+        assertEquals("Activos hoy: 1 · Inactivos: 0", enVentana(() -> texto("#estadoAltas")));
         pulsar("#irConfiguracion");
         assertEquals("Gym Prueba", enVentana(() -> texto("#gimnasio")));
         pulsar("#cambiarClave");
@@ -136,6 +136,19 @@ class FlujoSociosTest {
         esperar(() -> ((TableView<?>) nodo("#tablaUsuarios")).getItems().size() == 2);
         pulsar("#irBitacora");
         esperar(() -> nodo("#tablaEventos") != null && ((TableView<?>) nodo("#tablaEventos")).getItems().size() == 4);
+
+        pulsar("#irConfiguracion");
+        pulsar("#editarGimnasio");
+        esperar(() -> nodo("#nombrePerfil") != null);
+        escribir("#nombrePerfil", "Gym Central");
+        escribir("#clavePerfil", "equivocada");
+        pulsar("#guardarHoja");
+        esperar(() -> texto("#errorHoja").contains("contraseña no es correcta"));
+        assertEquals("Gym Prueba", enVentana(() -> texto("#nombreGimnasio")));
+        escribir("#clavePerfil", "gimnasio-2026");
+        pulsar("#guardarHoja");
+        esperar(() -> nodo("#nombrePerfil") == null && texto("#gimnasio").equals("Gym Central"));
+        assertEquals("Gym Central", enVentana(() -> texto("#nombreGimnasio")));
 
         // Crear un plan y cobrar la membresía; la forma de pago no viene elegida.
         pulsar("#irMembresias");
@@ -190,16 +203,28 @@ class FlujoSociosTest {
         assertEquals("Cobró Laura Díaz", enVentana(() -> texto("#detallePago")));
         pulsar("#irInicio");
         esperar(() -> texto("#visitasHoy").equals("2") && texto("#ingresosHoy").equals("$500.50"));
+        pulsar("#irReportes");
+        esperar(() -> texto("#totalIngresos").equals("$500.50") && texto("#totalVisitas").equals("2"));
+        enVentana(() -> { nodo("#verHoy").requestFocus(); return null; });
+        pulsar("#verHoy");
+        esperar(() -> !nodo("#periodo").isDisabled() && texto("#totalCobros").equals("2 cobros"));
+        assertEquals("verHoy", enVentana(() -> escena.getFocusOwner().getId()));
+        assertTrue(enVentana(() -> ((MenuButton) nodo("#campana")).getItems().getFirst().isDisable()
+                && !nodo("#punto").isVisible()), "la mensualidad recién pagada no genera avisos");
 
         // El empleado no ve las opciones del administrador.
         enVentana(() -> { ((MenuButton) nodo("#menuUsuario")).getItems().getLast().fire(); return null; });
         esperar(() -> nodo("#olvido") != null);
+        assertEquals("Gym Central", enVentana(() -> texto("#nombreGimnasio")), "el acceso usa el nombre nuevo");
         escribir("#acceso", "pedro");
         escribir("#contrasena", "recepcion-77");
         pulsar("#guardarHoja");
         esperar(() -> nodo("#irSocios") != null);
         esperar(() -> texto("#visitasHoy").equals("2"));
         assertEquals("—", enVentana(() -> texto("#ingresosHoy")));
+        pulsar("#irConfiguracion");
+        assertEquals("Gym Central", enVentana(() -> texto("#gimnasio")));
+        assertFalse(enVentana(() -> nodo("#editarGimnasio").isVisible()));
         pulsar("#irVisitas");
         assertFalse(enVentana(() -> nodo("#cambiarPrecio").isVisible()));
         assertFalse(enVentana(() -> nodo("#irEmpleados").isVisible() || nodo("#irBitacora").isVisible()

@@ -4,28 +4,39 @@ import java.io.IOException;
 import java.nio.file.Path;
 import javafx.application.Application;
 import javafx.stage.Stage;
+import mx.gestiongym.aplicacion.Respaldos;
 import mx.gestiongym.infraestructura.RegistroErrores;
 import mx.gestiongym.presentacion.Navegador;
 import mx.gestiongym.presentacion.Tareas;
 
 public class App extends Application {
 
+    private volatile Respaldos respaldos;
+
     @Override
     public void start(Stage ventana) {
         Path carpeta = carpetaDatos();
         registrarErrores(carpeta);
         Navegador navegador = new Navegador();
-        ventana.setTitle("Gym_Gestion");
+        ventana.setTitle("Gimnasio"); // Cambia al nombre real en cuanto se lee la base.
         ventana.setMinWidth(1080);
         ventana.setMinHeight(640);
         ventana.setScene(navegador.escena());
         ventana.show();
-        navegador.iniciar(() -> Composicion.abrir(carpeta));
+        navegador.iniciar(() -> {
+            var servicios = Composicion.abrir(carpeta);
+            respaldos = servicios.respaldos();
+            respaldos.iniciar();
+            return servicios;
+        });
     }
 
     @Override
     public void stop() {
         Tareas.cerrar();
+        if (respaldos != null) {
+            respaldos.cerrar();
+        }
     }
 
     private static void registrarErrores(Path carpeta) {

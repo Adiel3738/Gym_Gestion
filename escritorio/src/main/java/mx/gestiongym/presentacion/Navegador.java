@@ -9,6 +9,7 @@ import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.scene.control.Label;
 import javafx.util.Duration;
+import mx.gestiongym.aplicacion.AccesoServicio;
 import mx.gestiongym.aplicacion.Autenticado;
 import mx.gestiongym.aplicacion.Servicios;
 import mx.gestiongym.dominio.Negocio;
@@ -17,6 +18,9 @@ import mx.gestiongym.dominio.Negocio;
 public class Navegador {
 
     private record Arranque(Servicios servicios, Optional<Negocio> negocio) {
+    }
+
+    private record Entrada(Negocio negocio, boolean faltaAdministrador) {
     }
 
     private final Scene escena;
@@ -50,14 +54,22 @@ public class Navegador {
         }
         escena.getAccelerators().clear();
         var acceso = servicios.accesoDe().apply(negocio);
-        var pantallas = new PantallasAcceso(acceso, this::mostrar, u -> mostrarPrincipal(servicios, negocio, u));
-        Tareas.ejecutar(acceso::faltaAdministrador, falta -> {
-            if (falta) {
-                pantallas.crearAdministrador();
-            } else {
-                pantallas.entrar(motivo);
-            }
-        }, error -> mostrar(aviso(error)));
+        // El nombre o el logo pudieron cambiar durante la sesión anterior.
+        Tareas.ejecutar(() -> new Entrada(servicios.negocios().actual().orElse(negocio), acceso.faltaAdministrador()),
+                entrada -> pedirCuenta(servicios, entrada, acceso, motivo), error -> mostrar(aviso(error)));
+    }
+
+    private void pedirCuenta(Servicios servicios, Entrada entrada, AccesoServicio acceso, String motivo) {
+        Negocio negocio = entrada.negocio();
+        Firma.enVentana(escena, negocio);
+        var pantallas = new PantallasAcceso(acceso, negocio, this::mostrar,
+                u -> Tareas.ejecutar(() -> servicios.negocios().actual().orElse(negocio),
+                        actual -> mostrarPrincipal(servicios, actual, u), error -> mostrar(aviso(error))));
+        if (entrada.faltaAdministrador()) {
+            pantallas.crearAdministrador();
+        } else {
+            pantallas.entrar(motivo);
+        }
     }
 
     private void mostrarPrincipal(Servicios servicios, Negocio negocio, Autenticado quien) {

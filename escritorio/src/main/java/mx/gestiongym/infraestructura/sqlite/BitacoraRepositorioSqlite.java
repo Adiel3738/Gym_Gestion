@@ -24,7 +24,7 @@ public class BitacoraRepositorioSqlite implements BitacoraRepositorio {
     @Override
     public List<Evento> recientes(String idNegocio, int limite) {
         String sql = """
-                SELECT a.fecha_utc, u.nombre, a.accion, a.detalle
+                SELECT a.fecha_utc, COALESCE(a.nombre_usuario, u.nombre), a.accion, a.detalle
                 FROM auditoria a JOIN usuarios u ON u.id_usuario = a.id_usuario
                 WHERE a.id_negocio = ? ORDER BY a.fecha_utc DESC, a.rowid DESC LIMIT ?
                 """;
@@ -49,12 +49,18 @@ public class BitacoraRepositorioSqlite implements BitacoraRepositorio {
      * porque pudo retirarse después de la primera comprobación; aquí nadie más puede escribir en la base.
      */
     static void anotar(Connection c, String idNegocio, String idRegistro, Movimiento m) throws SQLException {
+        anotar(c, idNegocio, idRegistro, m, null);
+    }
+
+    static void anotar(Connection c, String idNegocio, String idRegistro, Movimiento m, String nombreUsuario)
+            throws SQLException {
         if (m.permiso() != null) {
             exigirPermiso(c, idNegocio, m);
         }
         try (var s = c.prepareStatement("""
-                INSERT INTO auditoria (id_evento, id_negocio, id_usuario, accion, id_registro, detalle, fecha_utc)
-                VALUES (?, ?, ?, ?, ?, ?, ?)
+                INSERT INTO auditoria (id_evento, id_negocio, id_usuario, accion, id_registro, detalle, fecha_utc,
+                                       nombre_usuario)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?)
                 """)) {
             s.setString(1, UUID.randomUUID().toString());
             s.setString(2, idNegocio);
@@ -63,6 +69,7 @@ public class BitacoraRepositorioSqlite implements BitacoraRepositorio {
             s.setString(5, idRegistro);
             s.setString(6, m.detalle());
             s.setString(7, Instant.now().toString());
+            s.setString(8, nombreUsuario);
             s.executeUpdate();
         }
     }

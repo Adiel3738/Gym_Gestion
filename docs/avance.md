@@ -35,6 +35,26 @@
 - [x] Visitas sueltas con precio, cobro y folio
 - [x] Inicio con visitas e ingresos de hoy, gráfica de la semana y actividad reciente
 
-## Siguiente: tickets y VPS
+## Etapa 6: interfaz completa
+- [x] Reportes de ingresos, asistencia y altas por periodo
+- [x] Configuración con cuenta, apariencia y datos del programa
+- [x] Campana con las membresías por vencer
+
+## Etapa 7: respaldos
+- [x] Copia local automática, verificada, de los últimos 7 días con uso
+- [x] Cola de registros por subir, guardada junto con cada cambio
+- [x] API y base MySQL que reciben los registros de cada gimnasio
+- [ ] Instalación en el VPS con HTTPS
+- [ ] Respaldo del propio VPS
+
+## Perfil del gimnasio
+
+- [x] Configuración inicial de nombre, teléfono, dirección y logo.
+- [x] Edición por un administrador con confirmación de contraseña y registro en la bitácora.
+- [x] El nombre y el logo del gimnasio identifican el menú, el acceso y la ventana; el nombre del programa no aparece.
+- [x] El perfil también se incluye en el respaldo web.
+
+## Siguiente
 - [ ] Impresión de tickets
-- [ ] Sincronización con el VPS
+- [ ] Instalador de Windows
+- [ ] Consulta web y restauración desde el servidor

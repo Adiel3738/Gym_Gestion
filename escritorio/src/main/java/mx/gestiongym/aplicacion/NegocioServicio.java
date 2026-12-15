@@ -18,11 +18,14 @@ public class NegocioServicio {
     }
 
     public Negocio crear(String nombre) {
-        Negocio negocio = new Negocio(UUID.randomUUID().toString(), nombre);
-        if (negocios.buscar().isPresent()) {
+        return crear(nombre, "", "", null);
+    }
+
+    public Negocio crear(String nombre, String telefono, String direccion, String logo) {
+        Negocio negocio = new Negocio(UUID.randomUUID().toString(), nombre, telefono, direccion, logo, 1);
+        if (!negocios.configurarPrimero(negocio)) {
             throw new ValidacionException("El gimnasio ya está configurado.");
         }
-        negocios.guardar(negocio);
         return negocio;
     }
 }

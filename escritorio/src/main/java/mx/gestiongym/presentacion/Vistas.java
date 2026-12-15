@@ -2,8 +2,10 @@ package mx.gestiongym.presentacion;
 
 import java.io.IOException;
 import java.io.UncheckedIOException;
+import java.time.LocalDate;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
+import java.time.temporal.ChronoUnit;
 import java.util.Locale;
 import java.util.function.Function;
 import javafx.fxml.FXMLLoader;
@@ -44,6 +46,11 @@ final class Vistas {
         Label avatar = new Label(iniciales.toUpperCase(MEXICO));
         avatar.getStyleClass().addAll("avatar", "tono-" + Math.floorMod(nombre.hashCode(), 4));
         return avatar;
+    }
+
+    static String plazo(LocalDate vence) {
+        long dias = ChronoUnit.DAYS.between(LocalDate.now(), vence);
+        return dias <= 0 ? "Hoy" : dias == 1 ? "Mañana" : "En " + dias + " días";
     }
 
     static Label estado(String valor) {

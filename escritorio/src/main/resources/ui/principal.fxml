@@ -1,18 +1,13 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <?import javafx.scene.control.*?>
 <?import javafx.scene.layout.*?>
+<?import mx.gestiongym.presentacion.Firma?>
 <?import mx.gestiongym.presentacion.Icono?>
 <StackPane xmlns:fx="http://javafx.com/fxml">
     <BorderPane fx:id="marco">
         <left>
             <VBox styleClass="menu">
-                <HBox styleClass="firma">
-                    <StackPane styleClass="simbolo"><Icono nombre="marca"/></StackPane>
-                    <VBox>
-                        <Label text="Gym_Gestion" styleClass="marca"/>
-                        <Label text="Gestión de Gimnasios" styleClass="nota"/>
-                    </VBox>
-                </HBox>
+                <Firma fx:id="firma"/>
                 <Button fx:id="irInicio" text="Inicio" maxWidth="Infinity" onAction="#mostrarInicio" styleClass="opcion"><graphic><Icono nombre="inicio"/></graphic></Button>
                 <Button fx:id="irSocios" text="Socios" maxWidth="Infinity" onAction="#mostrarSocios" styleClass="opcion"><graphic><Icono nombre="socios"/></graphic></Button>
                 <Button fx:id="irMembresias" text="Membresías" maxWidth="Infinity" onAction="#mostrarMembresias" styleClass="opcion"><graphic><Icono nombre="membresias"/></graphic></Button>
@@ -28,20 +23,22 @@
                     <Icono nombre="tema"/><Label text="Modo oscuro"/><Region HBox.hgrow="ALWAYS"/>
                     <ToggleButton fx:id="modoOscuro" accessibleText="Modo oscuro" styleClass="interruptor"><graphic><Region styleClass="perilla"/></graphic></ToggleButton>
                 </HBox>
-                <Label fx:id="version" styleClass="nota, version"/>
             </VBox>
         </left>
         <center>
             <BorderPane>
                 <top>
                     <HBox styleClass="barra">
-                        <Label fx:id="seccion" styleClass="subtitulo"/>
+                        <Label fx:id="seccion" minWidth="-Infinity" styleClass="subtitulo"/>
                         <Region HBox.hgrow="ALWAYS"/>
                         <HBox styleClass="buscador">
                             <Icono nombre="buscar"/>
                             <TextField fx:id="busqueda" promptText="Buscar socio (nombre, número o teléfono)" accessibleText="Buscar socio por nombre, número o teléfono" HBox.hgrow="ALWAYS"/>
                             <Label text="Ctrl + K" minWidth="-Infinity" styleClass="tecla"/>
                         </HBox>
+                        <MenuButton fx:id="campana" accessibleText="Avisos" styleClass="menu-usuario, campana">
+                            <graphic><StackPane><Icono nombre="campana"/><Region fx:id="punto" visible="false" StackPane.alignment="TOP_RIGHT" styleClass="punto"/></StackPane></graphic>
+                        </MenuButton>
                         <MenuButton fx:id="menuUsuario" maxWidth="230" styleClass="menu-usuario">
                             <items>
                                 <MenuItem text="Cambiar contraseña" onAction="#cambiarContrasena"/>

@@ -12,11 +12,14 @@
 - Un cobro no se edita ni se borra. El administrador lo cancela con un motivo, empezando por el más reciente del socio.
 
 ## Visitas
-- Los socios registran su visita en la recepción.
+- Por ahora la recepción registra las visitas a mano. Más adelante podrían hacerlo los propios socios.
 - Sí se cobran visitas sueltas a quienes no son socios. El administrador define el precio.
-- El socio escribe su número o su teléfono completo. Si varios comparten teléfono, se pide el número.
-- Provisional, por confirmar: dos registros del mismo socio en menos de 10 minutos cuentan como uno.
-- Una visita no se edita ni se borra. Si se cancela el cobro de una visita suelta, deja de contarse.
+- Se busca por nombre, número de socio o teléfono, completos o en parte. Solo se registra sin preguntar cuando el dato
+  completo corresponde a un único socio; si no, se elige a la persona de la lista.
+- Cada socio cuenta una visita por día. Si vuelve el mismo día, se muestra la hora de su entrada y no se guarda otra.
+- Las visitas sueltas no tienen ese límite: son de personas sin registro y cada una se cobra.
+- Una visita no se edita ni se borra. El administrador puede anularla con un motivo: deja de contarse, queda en la
+  bitácora y el socio puede volver a registrarse ese día. Si se cancela el cobro de una visita suelta, deja de contarse.
 - Las entradas de socios no se repiten en la bitácora: cada visita ya guarda la hora y la cuenta que la registró.
 
 ## Pendientes

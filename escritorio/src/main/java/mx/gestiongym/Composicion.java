@@ -68,7 +68,7 @@ public final class Composicion {
                     new CobroServicio(cobros, planes, sesion, Clock.systemDefaultZone()),
                     new VisitaServicio(visitas, sesion, Clock.systemDefaultZone()),
                     new ReporteServicio(socioServicio, reportes, sesion, ZoneId.systemDefault()),
-                    new RespaldoServicio(copias, respaldos, sesion),
+                    new RespaldoServicio(copias, respaldos, sesion, acceso),
                     new PerfilGimnasioServicio(negocios, sesion, acceso),
                     new ImportacionServicio(socios, new LectorExcel(), sesion, Clock.systemDefaultZone()));
         }, respaldos);

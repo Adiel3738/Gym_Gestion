@@ -2,16 +2,16 @@ package mx.gestiongym.infraestructura.sqlite;
 
 import java.sql.Connection;
 import java.sql.SQLException;
-import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
-import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import mx.gestiongym.aplicacion.Candidato;
 import mx.gestiongym.aplicacion.Cobro;
 import mx.gestiongym.aplicacion.DatosException;
 import mx.gestiongym.aplicacion.Entrada;
@@ -22,12 +22,13 @@ import mx.gestiongym.aplicacion.VisitaRepositorio;
 import mx.gestiongym.dominio.Dinero;
 import mx.gestiongym.dominio.FormaPago;
 import mx.gestiongym.dominio.Socio;
+import mx.gestiongym.dominio.Texto;
 
 public class VisitaRepositorioSqlite implements VisitaRepositorio {
 
-    /** Al cancelar el cobro de una visita suelta, la visita deja de contar. */
+    /** Dejan de contar las anuladas y las sueltas cuyo cobro se canceló. */
     static final String VALIDAS = " LEFT JOIN pagos p ON p.id_pago = v.id_pago "
-            + "WHERE v.id_negocio = ? AND p.cancelado_utc IS NULL ";
+            + "WHERE v.id_negocio = ? AND p.cancelado_utc IS NULL AND v.anulada_utc IS NULL ";
 
     private final BaseDatos base;
 
@@ -36,37 +37,97 @@ public class VisitaRepositorioSqlite implements VisitaRepositorio {
     }
 
     @Override
-    public Entrada registrar(String idNegocio, String digitos, LocalDate hoy, Instant ahora, Instant repetidaDesde,
-                             Movimiento m) {
+    public List<Candidato> buscar(String idNegocio, String texto, LocalDate hoy, int limite) {
+        String condicion;
+        List<String> valores = new ArrayList<>();
+        String digitos = digitos(texto);
+        if (!digitos.isEmpty()) {
+            condicion = "(numero_texto = ? OR (length(?) >= 3 AND instr(telefono_busqueda, ?) > 0))";
+            String telefono = ultimosDiez(digitos);
+            valores.addAll(List.of(sinCeros(digitos), telefono, telefono));
+        } else {
+            // Cada palabra puede ir en cualquier orden: «López Ana» también encuentra a Ana María López.
+            String[] palabras = Texto.normalizar(texto).split(" ");
+            condicion = String.join(" AND ", Collections.nCopies(palabras.length, "instr(nombre_busqueda, ?) > 0"));
+            valores.addAll(List.of(palabras));
+        }
+        String sql = "SELECT * FROM (SELECT " + SocioRepositorioSqlite.COLUMNAS + """
+                , nombre_busqueda, telefono_busqueda, CAST(numero AS TEXT) AS numero_texto,
+                (SELECT MIN(v.registrada_utc) FROM visitas v WHERE v.id_negocio = socios.id_negocio
+                 AND v.dia = ? AND v.id_socio = socios.id_socio AND v.anulada_utc IS NULL) AS entro_hoy
+                FROM socios WHERE id_negocio = ? AND activo = 1) WHERE\s""" + condicion
+                + " ORDER BY numero_texto = ? DESC, instr(nombre_busqueda, ?) = 1 DESC, nombre_busqueda, numero LIMIT ?";
+        valores.addFirst(idNegocio);
+        valores.addFirst(hoy.toString());
+        valores.add(sinCeros(digitos));
+        valores.add(Texto.normalizar(texto));
+        try (var c = base.conectar(); var s = c.prepareStatement(sql)) {
+            for (int i = 0; i < valores.size(); i++) {
+                s.setString(i + 1, valores.get(i));
+            }
+            s.setInt(valores.size() + 1, limite);
+            try (var r = s.executeQuery()) {
+                List<Candidato> candidatos = new ArrayList<>();
+                while (r.next()) {
+                    String entro = r.getString("entro_hoy");
+                    candidatos.add(new Candidato(SocioRepositorioSqlite.leer(r),
+                            entro == null ? null : Instant.parse(entro)));
+                }
+                return candidatos;
+            }
+        } catch (SQLException e) {
+            throw new DatosException(e);
+        }
+    }
+
+    @Override
+    public Entrada registrar(String idNegocio, String texto, LocalDate hoy, Instant ahora, Movimiento m) {
+        return registrar(idNegocio, c -> identificar(c, idNegocio, texto), hoy, ahora, m);
+    }
+
+    @Override
+    public Entrada registrar(String idNegocio, Socio socio, LocalDate hoy, Instant ahora, Movimiento m) {
+        // Se vuelve a leer: pudo cambiar desde que se mostró en la lista.
+        return registrar(idNegocio, c -> identificar(c, idNegocio, "id_socio = ?", socio.id()), hoy, ahora, m);
+    }
+
+    private Entrada registrar(String idNegocio, BaseDatos.Operacion<List<Socio>> busqueda, LocalDate hoy,
+                              Instant ahora, Movimiento m) {
         return base.enTransaccion(c -> {
             // Las visitas ya guardan quién y cuándo; repetirlas en la bitácora taparía los demás cambios.
             BitacoraRepositorioSqlite.exigirPermiso(c, idNegocio, m);
-            List<Socio> encontrados = identificar(c, idNegocio, digitos);
+            List<Socio> encontrados = busqueda.ejecutar(c);
             if (encontrados.size() != 1) {
-                return new Entrada(encontrados.isEmpty() ? Resultado.NO_ENCONTRADO : Resultado.VARIOS, null);
+                return new Entrada(encontrados.isEmpty() ? Resultado.NO_ENCONTRADO : Resultado.VARIOS, null, null);
             }
             Socio socio = encontrados.getFirst();
+            // Se revisa en la misma transacción que guarda: dos ventanas a la vez tampoco la repiten.
+            Instant anterior = visitaDelDia(c, idNegocio, socio, hoy);
             if (!socio.pagado(hoy)) {
-                return new Entrada(Resultado.NO_PAGADO, socio);
+                return new Entrada(Resultado.NO_PAGADO, socio, anterior);
             }
-            if (entroCerca(c, socio, repetidaDesde, ahora)) {
-                return new Entrada(Resultado.REPETIDA, socio);
+            if (anterior != null) {
+                return new Entrada(Resultado.REPETIDA, socio, anterior);
             }
             insertar(c, idNegocio, socio.id(), null, null, hoy, ahora, m);
-            return new Entrada(Resultado.REGISTRADA, socio);
+            return new Entrada(Resultado.REGISTRADA, socio, ahora);
         });
     }
 
     /** El número de socio tiene prioridad. Del teléfono se comparan 10 dígitos, para aceptarlo con o sin lada de país. */
-    private static List<Socio> identificar(Connection c, String idNegocio, String digitos) throws SQLException {
-        List<Socio> porNumero = buscar(c, idNegocio, "CAST(numero AS TEXT) = ?", digitos.replaceFirst("^0+(?=.)", ""));
+    private static List<Socio> identificar(Connection c, String idNegocio, String texto) throws SQLException {
+        String digitos = digitos(texto);
+        if (digitos.isEmpty()) {
+            return identificar(c, idNegocio, "nombre_busqueda = ?", Texto.normalizar(texto));
+        }
+        List<Socio> porNumero = identificar(c, idNegocio, "CAST(numero AS TEXT) = ?", sinCeros(digitos));
         if (!porNumero.isEmpty() || digitos.length() < 10) {
             return porNumero;
         }
-        return buscar(c, idNegocio, "substr(telefono_busqueda, -10) = ?", digitos.substring(digitos.length() - 10));
+        return identificar(c, idNegocio, "substr(telefono_busqueda, -10) = ?", ultimosDiez(digitos));
     }
 
-    private static List<Socio> buscar(Connection c, String idNegocio, String condicion, String valor)
+    private static List<Socio> identificar(Connection c, String idNegocio, String condicion, String valor)
             throws SQLException {
         try (var s = c.prepareStatement("SELECT " + SocioRepositorioSqlite.COLUMNAS
                 + " FROM socios WHERE id_negocio = ? AND activo = 1 AND " + condicion + " LIMIT 2")) {
@@ -82,26 +143,30 @@ public class VisitaRepositorioSqlite implements VisitaRepositorio {
         }
     }
 
-    /**
-     * Busca otra visita cercana, antes o después: dos ventanas a la vez pueden guardar en distinto orden.
-     * Las muy posteriores se ignoran, porque quedan así si el reloj del equipo estuvo adelantado.
-     */
-    private static boolean entroCerca(Connection c, Socio socio, Instant desde, Instant ahora) throws SQLException {
-        Instant hasta = ahora.plus(Duration.between(desde, ahora));
-        // El texto acota por segundos completos; la comparación exacta se hace con las fechas.
+    /** Los dígitos de un número o teléfono; vacío si el texto es un nombre. */
+    private static String digitos(String texto) {
+        return texto.matches("[\\d\\s()+-]+") ? Texto.soloDigitos(texto) : "";
+    }
+
+    private static String sinCeros(String digitos) {
+        return digitos.replaceFirst("^0+(?=.)", "");
+    }
+
+    private static String ultimosDiez(String digitos) {
+        return digitos.substring(Math.max(0, digitos.length() - 10));
+    }
+
+    private static Instant visitaDelDia(Connection c, String idNegocio, Socio socio, LocalDate dia)
+            throws SQLException {
         try (var s = c.prepareStatement(
-                "SELECT registrada_utc FROM visitas WHERE id_socio = ? AND registrada_utc BETWEEN ? AND ?")) {
-            s.setString(1, socio.id());
-            s.setString(2, desde.truncatedTo(ChronoUnit.SECONDS).toString().replace("Z", ""));
-            s.setString(3, hasta.plusSeconds(1).truncatedTo(ChronoUnit.SECONDS).toString());
+                "SELECT MIN(registrada_utc) FROM visitas "
+                + "WHERE id_negocio = ? AND dia = ? AND id_socio = ? AND anulada_utc IS NULL")) {
+            s.setString(1, idNegocio);
+            s.setString(2, dia.toString());
+            s.setString(3, socio.id());
             try (var r = s.executeQuery()) {
-                while (r.next()) {
-                    Instant visita = Instant.parse(r.getString(1));
-                    if (visita.isAfter(desde) && visita.isBefore(hasta)) {
-                        return true;
-                    }
-                }
-                return false;
+                String hora = r.next() ? r.getString(1) : null;
+                return hora == null ? null : Instant.parse(hora);
             }
         }
     }
@@ -122,6 +187,25 @@ public class VisitaRepositorioSqlite implements VisitaRepositorio {
             s.setString(8, ahora.toString());
             s.executeUpdate();
         }
+    }
+
+    @Override
+    public boolean anular(String idNegocio, Visita visita, String motivo, Instant ahora, Movimiento m) {
+        return base.enTransaccion(c -> {
+            try (var s = c.prepareStatement("UPDATE visitas SET anulada_utc = ?, anulada_por = ?, motivo_anulacion = ? "
+                    + "WHERE id_visita = ? AND id_negocio = ? AND anulada_utc IS NULL")) {
+                s.setString(1, ahora.toString());
+                s.setString(2, m.idUsuario());
+                s.setString(3, motivo);
+                s.setString(4, visita.id());
+                s.setString(5, idNegocio);
+                if (s.executeUpdate() == 0) {
+                    return false;
+                }
+            }
+            BitacoraRepositorioSqlite.anotar(c, idNegocio, visita.id(), m);
+            return true;
+        });
     }
 
     @Override
@@ -172,7 +256,7 @@ public class VisitaRepositorioSqlite implements VisitaRepositorio {
 
     @Override
     public List<Visita> delDia(String idNegocio, LocalDate dia) {
-        String sql = "SELECT v.registrada_utc, COALESCE(s.nombre, v.nombre), v.id_socio IS NULL, u.nombre "
+        String sql = "SELECT v.id_visita, v.registrada_utc, COALESCE(s.nombre, v.nombre), v.id_socio IS NULL, u.nombre "
                 + "FROM visitas v JOIN usuarios u ON u.id_usuario = v.id_usuario "
                 + "LEFT JOIN socios s ON s.id_socio = v.id_socio" + VALIDAS + "AND v.dia = ? ORDER BY v.rowid DESC";
         try (var c = base.conectar(); var s = c.prepareStatement(sql)) {
@@ -181,8 +265,8 @@ public class VisitaRepositorioSqlite implements VisitaRepositorio {
             try (var r = s.executeQuery()) {
                 List<Visita> visitas = new ArrayList<>();
                 while (r.next()) {
-                    visitas.add(new Visita(Instant.parse(r.getString(1)), r.getString(2), r.getBoolean(3),
-                            r.getString(4)));
+                    visitas.add(new Visita(r.getString(1), Instant.parse(r.getString(2)), r.getString(3), r.getBoolean(4),
+                            r.getString(5)));
                 }
                 return visitas;
             }

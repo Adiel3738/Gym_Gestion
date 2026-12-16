@@ -141,6 +141,21 @@ class EventosTest {
     }
 
     @Test
+    void unaVisitaSePuedeAnularYSeAceptaLaDeUnProgramaAnterior() throws Exception {
+        String visita = """
+                {"id":"%s","tabla":"visitas","registro":"%s","creado":"2026-12-16T18:00:00.123Z","datos":{
+                 "id_socio":"s1","nombre":null,"id_pago":null,"id_usuario":"u1","dia":"2026-12-16",
+                 "registrada_utc":"2026-12-16T18:00:00Z"%s}}""";
+        String registro = UUID.randomUUID().toString();
+        assertEquals(204, enviar(clave, gym, lote(visita.formatted(id(), registro, ""))));
+        assertEquals(204, enviar(clave, gym, lote(visita.formatted(id(), registro,
+                ",\"anulada_utc\":\"2026-12-16T18:05:00Z\",\"anulada_por\":\"u1\",\"motivo_anulacion\":\"Era otra persona\""))));
+        assertEquals("Era otra persona", bd.queryForObject("SELECT motivo_anulacion FROM visitas WHERE id_negocio = ? "
+                + "AND anulada_utc = '2026-12-16 18:05:00'", String.class, gym));
+        assertEquals(1, contar("visitas", gym));
+    }
+
+    @Test
     void unLoteConUnErrorNoGuardaNada() throws Exception {
         String bueno = plan(id(), UUID.randomUUID().toString(), "Mensual", 1);
         for (String malo : new String[] {bueno.replace("planes", "claves"), bueno.replace("45000", "\"gratis\""),

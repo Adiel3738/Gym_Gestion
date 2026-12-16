@@ -86,12 +86,15 @@ class VisitasTest {
     }
 
     @Test
-    void unDatoIncompletoOAmbiguoNoRegistraNiRevelaANadie() {
+    void unDatoIncompletoOAmbiguoNoRegistraANadie() {
         admin.socios().registrar(new DatosSocio("Beto", "5512345678", null, null));
-        assertEquals(new Entrada(Resultado.VARIOS, null), visitas("2026-01-05T09:00").registrar("5512345678"));
-        assertEquals(new Entrada(Resultado.NO_ENCONTRADO, null), visitas("2026-01-05T09:00").registrar("12345678"));
+        assertEquals(new Entrada(Resultado.VARIOS, null, null), visitas("2026-01-05T09:00").registrar("5512345678"));
+        assertEquals(new Entrada(Resultado.NO_ENCONTRADO, null, null), visitas("2026-01-05T09:00").registrar("12345678"));
         assertEquals(Resultado.NO_ENCONTRADO, entrar("2026-01-05T09:00", "99"));
-        for (String malo : new String[] {null, " ", "Ana", "1a", "--"}) {
+        for (String parcial : List.of("An", "1a", "--")) {
+            assertEquals(Resultado.NO_ENCONTRADO, entrar("2026-01-05T09:00", parcial), parcial);
+        }
+        for (String malo : new String[] {null, " "}) {
             assertThrows(ValidacionException.class, () -> entrar("2026-01-05T09:00", malo));
         }
         assertTrue(visitas("2026-01-05T09:00").deHoy().isEmpty());
@@ -109,12 +112,92 @@ class VisitasTest {
     }
 
     @Test
-    void dosRegistrosSeguidosCuentanUnaVezPeroPuedeVolverAEntrar() {
+    void cadaSocioCuentaUnaVisitaPorDiaAunqueSeBusqueDeOtraForma() {
         pagar(ana, "2026-01-05");
-        assertEquals(Resultado.REGISTRADA, entrar("2026-01-05T09:00", "1"));
-        assertEquals(Resultado.REPETIDA, entrar("2026-01-05T09:09", "1"));
-        assertEquals(Resultado.REGISTRADA, entrar("2026-01-05T09:10", "1"));
-        assertEquals(2, visitas("2026-01-05T10:00").deHoy().size());
+        assertEquals(Resultado.REGISTRADA, entrar("2026-01-05T00:00", "1"));
+        for (String dato : List.of("1", "5512345678", "ANA")) {
+            assertEquals(Resultado.REPETIDA, entrar("2026-01-05T23:59", dato), dato);
+        }
+        Entrada otra = visitas("2026-01-05T18:00").registrar(ana);
+        assertEquals(Resultado.REPETIDA, otra.resultado());
+        assertEquals(reloj("2026-01-05T00:00").instant(), otra.hora(), "la hora de la primera");
+        assertEquals(1, visitas("2026-01-05T23:59").deHoy().size());
+        assertEquals(Resultado.REGISTRADA, entrar("2026-01-06T00:00", "1"), "al día siguiente sí");
+    }
+
+    @Test
+    void soloElAdministradorAnulaUnaVisitaYDejaDeContar() throws Exception {
+        pagar(ana, "2026-01-05");
+        entrar("2026-01-05T09:00", "1");
+        Visita visita = visitas("2026-01-05T10:00").deHoy().getFirst();
+        var deAdmin = new VisitaServicio(new VisitaRepositorioSqlite(base), admin.sesion(), reloj("2026-01-05T10:00"));
+        assertThrows(AccesoDenegadoException.class, () -> empleado.visitas().anular(visita, "Error"));
+        for (String malo : new String[] {null, " ", "x".repeat(201)}) {
+            assertThrows(ValidacionException.class, () -> deAdmin.anular(visita, malo));
+        }
+        deAdmin.anular(visita, " Era otra persona ");
+        assertThrows(ValidacionException.class, () -> deAdmin.anular(visita, "Otra vez"));
+        Evento evento = admin.bitacora().recientes().getFirst();
+        assertEquals("Visita anulada", evento.accion());
+        assertEquals("Ana, entrada del 05/01/2026 09:00. Motivo: Era otra persona", evento.detalle());
+
+        assertTrue(deAdmin.deHoy().isEmpty());
+        assertEquals(0, deAdmin.resumen().hoy());
+        assertNull(deAdmin.buscar("ana").getFirst().entroHoy());
+        var dia = LocalDate.parse("2026-01-05");
+        assertEquals(0, admin.reportes().consultar(dia, dia).visitasSocios());
+        assertTrue(admin.reportes().consultar(dia, dia).masConstantes().isEmpty());
+        assertEquals(Resultado.REGISTRADA, entrar("2026-01-05T18:00", "1"), "puede entrar cuando sí llegue");
+        assertEquals(1, deAdmin.deHoy().size());
+        try (var c = base.conectar(); var q = c.createStatement(); var r = q.executeQuery(
+                "SELECT COUNT(*) FROM cola_web WHERE tabla = 'visitas' AND datos LIKE '%Era otra persona%'")) {
+            assertEquals(1, r.getInt(1), "la anulación también se sube a la web");
+        }
+
+        admin.visitas().cambiarPrecioSuelta(PRECIO);
+        empleado.visitas().cobrarSuelta("Luis", PRECIO, FormaPago.EFECTIVO);
+        assertThrows(ValidacionException.class,
+                () -> admin.visitas().anular(admin.visitas().deHoy().getFirst(), "Error"), "se cancela su cobro");
+    }
+
+    @Test
+    void recepcionEncuentraPorNombreNumeroOTelefonoYVeQuienYaEntro() {
+        Socio jose = admin.socios().registrar(new DatosSocio("José Núñez López", "33 8765 4301", null, null));
+        Socio juana = admin.socios().registrar(new DatosSocio("Juana López", null, null, null));
+        pagar(jose, "2026-01-05");
+        assertEquals(List.of(), buscar(" "));
+        assertEquals(List.of("José Núñez López"), buscar("lopez JOSE"));
+        assertEquals(List.of("José Núñez López", "Juana López"), buscar("lópez"));
+        assertEquals(List.of("Ana", "Juana López"), buscar("ana"), "primero el nombre que empieza así");
+        assertEquals(List.of("José Núñez López"), buscar("002"));
+        assertEquals(List.of("José Núñez López"), buscar("4301"));
+        assertEquals(List.of("José Núñez López"), buscar("+52 33 8765-4301"));
+        assertEquals(List.of("Juana López"), buscar("3"), "un dígito solo busca el número de socio");
+        assertEquals(List.of(), buscar("%"));
+
+        assertNull(visitas("2026-01-05T09:00").buscar("jose").getFirst().entroHoy());
+        assertEquals(Resultado.REGISTRADA, visitas("2026-01-05T09:00").registrar(jose).resultado());
+        assertEquals(reloj("2026-01-05T09:00").instant(),
+                visitas("2026-01-05T10:00").buscar("jose").getFirst().entroHoy());
+        assertNull(visitas("2026-01-06T10:00").buscar("jose").getFirst().entroHoy());
+
+        admin.socios().cambiarEstado(juana, false);
+        assertEquals(List.of(), buscar("juana"), "dada de baja");
+        assertEquals(Resultado.NO_ENCONTRADO, visitas("2026-01-05T09:00").registrar(juana).resultado(),
+                "la dieron de baja con la lista abierta");
+    }
+
+    private List<String> buscar(String texto) {
+        return visitas("2026-01-05T09:00").buscar(texto).stream().map(c -> c.socio().nombre()).toList();
+    }
+
+    @Test
+    void dosSociosConElMismoNombreSeEligenDeLaLista() {
+        Socio otra = admin.socios().registrar(new DatosSocio("Ána", null, null, null));
+        pagar(otra, "2026-01-05");
+        assertEquals(Resultado.VARIOS, entrar("2026-01-05T09:00", "ana"));
+        assertEquals(Resultado.REGISTRADA, visitas("2026-01-05T09:00").registrar(otra).resultado());
+        assertEquals(Resultado.NO_PAGADO, visitas("2026-01-05T09:00").registrar(ana).resultado());
     }
 
     @Test
@@ -167,10 +250,10 @@ class VisitasTest {
         pagar(ana, "2026-01-01");
         entrar("2026-01-04T23:59", "1"); // Domingo.
         entrar("2026-01-05T00:20", "1"); // Lunes.
-        entrar("2026-01-05T18:00", "1");
+        entrar("2026-01-05T18:00", "1"); // No cuenta: ya entró ese día.
         entrar("2026-01-11T09:00", "1"); // Domingo siguiente.
-        assertEquals(new ResumenVisitas(2, 1, List.of(2, 0, 0, 0, 0, 0, 1)), visitas("2026-01-05T20:00").resumen());
-        assertEquals(new ResumenVisitas(1, 0, List.of(2, 0, 0, 0, 0, 0, 1)), visitas("2026-01-11T20:00").resumen());
+        assertEquals(new ResumenVisitas(1, 1, List.of(1, 0, 0, 0, 0, 0, 1)), visitas("2026-01-05T20:00").resumen());
+        assertEquals(new ResumenVisitas(1, 0, List.of(1, 0, 0, 0, 0, 0, 1)), visitas("2026-01-11T20:00").resumen());
     }
 
     @Test
@@ -224,7 +307,10 @@ class VisitasTest {
         entrar("2026-01-05T09:00", "1");
         admin.visitas().cambiarPrecioSuelta(PRECIO);
         try (var c = base.conectar(); var q = c.createStatement()) {
-            for (String sql : List.of("DELETE FROM visitas", "UPDATE visitas SET dia = '2030-01-01'")) {
+            for (String sql : List.of("DELETE FROM visitas", "UPDATE visitas SET dia = '2030-01-01'",
+                    "UPDATE visitas SET anulada_utc = 'x', anulada_por = id_usuario",
+                    "UPDATE visitas SET anulada_utc = 'x', anulada_por = id_usuario, motivo_anulacion = 'x', "
+                            + "dia = '2030-01-01'")) {
                 assertThrows(SQLException.class, () -> q.executeUpdate(sql), sql);
             }
             q.executeUpdate("CREATE TRIGGER falla BEFORE INSERT ON visitas BEGIN SELECT RAISE(ABORT, 'falla'); END");

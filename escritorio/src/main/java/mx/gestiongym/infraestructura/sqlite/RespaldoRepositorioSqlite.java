@@ -1,18 +1,27 @@
 package mx.gestiongym.infraestructura.sqlite;
 
 import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.sql.Connection;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
 import mx.gestiongym.aplicacion.ConexionWeb;
+import mx.gestiongym.aplicacion.ContenidoRespaldo;
+import mx.gestiongym.aplicacion.CopiaExterna;
+import mx.gestiongym.aplicacion.CopiaLocal;
 import mx.gestiongym.aplicacion.DatosException;
 import mx.gestiongym.aplicacion.LoteWeb;
 import mx.gestiongym.aplicacion.Movimiento;
 import mx.gestiongym.aplicacion.RespaldoRepositorio;
+import mx.gestiongym.dominio.Negocio;
+import mx.gestiongym.dominio.ValidacionException;
 
 public class RespaldoRepositorioSqlite implements RespaldoRepositorio {
 
@@ -70,6 +79,149 @@ public class RespaldoRepositorioSqlite implements RespaldoRepositorio {
     }
 
     @Override
+    public Optional<CopiaExterna> copiaExterna(String idNegocio) {
+        return leer("SELECT carpeta, ultima_utc FROM copia_externa WHERE id_negocio = ?",
+                r -> new CopiaExterna(Path.of(r.getString(1)),
+                        r.getString(2) == null ? null : Instant.parse(r.getString(2))), idNegocio);
+    }
+
+    @Override
+    public void guardarCarpeta(String idNegocio, Path carpeta, Movimiento movimiento) {
+        if (carpeta != null) {
+            comprobarCarpeta(carpeta);
+        }
+        base.enTransaccion(c -> {
+            ejecutar(c, "DELETE FROM copia_externa WHERE id_negocio = ?", idNegocio);
+            if (carpeta != null) {
+                ejecutar(c, "INSERT INTO copia_externa (id_negocio, carpeta) VALUES (?, ?)", idNegocio,
+                        carpeta.toAbsolutePath().toString());
+            }
+            BitacoraRepositorioSqlite.anotar(c, idNegocio, idNegocio, movimiento);
+            return null;
+        });
+    }
+
+    private void comprobarCarpeta(Path carpeta) {
+        if (base.contiene(carpeta)) {
+            throw new ValidacionException("Esa es la carpeta del programa. Elige una USB o la carpeta de Google Drive.");
+        }
+        try {
+            Files.delete(Files.createTempFile(carpeta, "prueba-", ".tmp"));
+        } catch (IOException e) {
+            throw new ValidacionException("No se puede guardar en esa carpeta. Elige otra.");
+        }
+    }
+
+    @Override
+    public void copiarFuera(Negocio negocio, Path carpeta, LocalDate dia, int conservar, Instant ahora) {
+        // Con su propia carpeta, dos gimnasios pueden usar el mismo Drive sin mezclarse.
+        String nombre = negocio.nombre().replaceAll("[^\\p{L}\\p{N} _-]", "").strip();
+        String propia = "Respaldos " + nombre + " " + negocio.id().substring(0, 8);
+        try {
+            base.copiarFuera(carpeta.resolve(propia), dia, conservar);
+        } catch (IOException e) {
+            throw new IllegalStateException(e);
+        }
+        base.enTransaccion(c -> ejecutar(c, "UPDATE copia_externa SET ultima_utc = ? WHERE id_negocio = ? "
+                + "AND carpeta = ?", ahora.toString(), negocio.id(), carpeta.toString()));
+    }
+
+    private static int ejecutar(Connection c, String sql, Object... valores) throws SQLException {
+        try (var s = c.prepareStatement(sql)) {
+            for (int i = 0; i < valores.length; i++) {
+                s.setObject(i + 1, valores[i]);
+            }
+            return s.executeUpdate();
+        }
+    }
+
+    @Override
+    public List<CopiaLocal> copias() {
+        try {
+            List<CopiaLocal> copias = new ArrayList<>();
+            for (Path archivo : base.copias()) {
+                copias.add(new CopiaLocal(archivo, Files.getLastModifiedTime(archivo).toInstant()));
+            }
+            copias.sort(Comparator.comparing(CopiaLocal::fecha).reversed());
+            return copias;
+        } catch (IOException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    @Override
+    public ContenidoRespaldo revisar(Path respaldo) {
+        try {
+            return base.abrirRespaldo(respaldo, c -> {
+                try (var s = c.createStatement(); var r = s.executeQuery("""
+                        SELECT nombre, (SELECT COUNT(*) FROM socios),
+                               NULLIF(MAX(COALESCE((SELECT MAX(fecha_utc) FROM auditoria), ''),
+                                          COALESCE((SELECT MAX(registrada_utc) FROM visitas), '')), '')
+                        FROM negocios
+                        """)) {
+                    r.next();
+                    return new ContenidoRespaldo(r.getString(1), r.getInt(2),
+                            r.getString(3) == null ? null : Instant.parse(r.getString(3)));
+                }
+            });
+        } catch (IOException | SQLException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    @Override
+    public void restaurar(Path respaldo, Movimiento movimiento) {
+        try {
+            base.restaurar(respaldo, c -> {
+                String idNegocio = texto(c, "SELECT id_negocio FROM negocios");
+                conservarAjustes(c, idNegocio);
+                // Todo se vuelve a subir. La cuenta sigue desde la actual: así, una subida que ya estaba en camino no
+                // puede confirmar por error estos registros.
+                long secuencia = ultimoCambio();
+                ejecutar(c, "DELETE FROM cola_web");
+                ejecutar(c, "UPDATE sqlite_sequence SET seq = MAX(seq, ?) WHERE name = 'cola_web'", secuencia);
+                encolarTodo(c, idNegocio);
+                String nombre = movimiento == null ? null : texto(c,
+                        "SELECT nombre FROM usuarios WHERE id_usuario = ?", movimiento.idUsuario());
+                if (nombre != null) { // Quien restaura puede no existir en un respaldo anterior a su cuenta.
+                    BitacoraRepositorioSqlite.anotar(c, idNegocio, idNegocio, movimiento, nombre);
+                }
+                return null;
+            });
+        } catch (IOException | SQLException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    /** La carpeta externa y el servidor son de este equipo, no del momento en que se hizo la copia. */
+    private void conservarAjustes(Connection c, String idNegocio) throws SQLException {
+        ejecutar(c, "DELETE FROM copia_externa");
+        var externa = copiaExterna(idNegocio);
+        if (externa.isPresent()) {
+            Instant ultima = externa.get().ultima();
+            ejecutar(c, "INSERT INTO copia_externa (id_negocio, carpeta, ultima_utc) VALUES (?, ?, ?)", idNegocio,
+                    externa.get().carpeta().toString(), ultima == null ? null : ultima.toString());
+        }
+        var conexion = conexion(idNegocio);
+        if (conexion.isPresent()) {
+            ejecutar(c, "INSERT OR REPLACE INTO conexion_web (id_negocio, direccion, clave, ultima_subida_utc) "
+                    + "VALUES (?, ?, ?, ?)", idNegocio, conexion.get().direccion(), conexion.get().clave(),
+                    ultimaSubida(idNegocio).map(Instant::toString).orElse(null));
+        }
+    }
+
+    private static String texto(Connection c, String sql, Object... valores) throws SQLException {
+        try (var s = c.prepareStatement(sql)) {
+            for (int i = 0; i < valores.length; i++) {
+                s.setObject(i + 1, valores[i]);
+            }
+            try (var r = s.executeQuery()) {
+                return r.next() ? r.getString(1) : null;
+            }
+        }
+    }
+
+    @Override
     public Optional<ConexionWeb> conexion(String idNegocio) {
         return leer("SELECT direccion, clave FROM conexion_web WHERE id_negocio = ?",
                 r -> new ConexionWeb(r.getString(1), r.getString(2)), idNegocio);
@@ -79,14 +231,7 @@ public class RespaldoRepositorioSqlite implements RespaldoRepositorio {
     public void guardarConexion(String idNegocio, ConexionWeb conexion, Movimiento movimiento) {
         base.enTransaccion(c -> {
             if (cambiaDeServidor(c, idNegocio, conexion)) {
-                for (String tabla : TABLAS) { // El servidor nuevo no tiene lo que ya se había subido al anterior.
-                    try (var s = c.prepareStatement("INSERT INTO cola_web (id_negocio, tabla, id_registro, datos) "
-                            + "SELECT id_negocio, ?, id_registro, datos FROM web_" + tabla + " WHERE id_negocio = ?")) {
-                        s.setString(1, tabla);
-                        s.setString(2, idNegocio);
-                        s.executeUpdate();
-                    }
-                }
+                encolarTodo(c, idNegocio); // El servidor nuevo no tiene lo que ya se había subido al anterior.
             }
             try (var s = c.prepareStatement("""
                     INSERT INTO conexion_web (id_negocio, direccion, clave) VALUES (?, ?, ?)
@@ -102,6 +247,17 @@ public class RespaldoRepositorioSqlite implements RespaldoRepositorio {
             BitacoraRepositorioSqlite.anotar(c, idNegocio, idNegocio, movimiento);
             return null;
         });
+    }
+
+    private static void encolarTodo(Connection c, String idNegocio) throws SQLException {
+        for (String tabla : TABLAS) {
+            try (var s = c.prepareStatement("INSERT INTO cola_web (id_negocio, tabla, id_registro, datos) "
+                    + "SELECT id_negocio, ?, id_registro, datos FROM web_" + tabla + " WHERE id_negocio = ?")) {
+                s.setString(1, tabla);
+                s.setString(2, idNegocio);
+                s.executeUpdate();
+            }
+        }
     }
 
     private static boolean cambiaDeServidor(Connection c, String idNegocio, ConexionWeb nueva) throws SQLException {

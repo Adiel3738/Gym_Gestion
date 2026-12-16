@@ -12,7 +12,8 @@ abrir el programa por primera vez.
 Los datos van aparte porque Windows no deja escribir en *Archivos de programa*. Así se conservan al actualizar o
 desinstalar, y todas las cuentas de Windows del equipo usan la misma base.
 
-Los accesos directos toman su imagen de `icono.ico`. Empieza con la pesa y el programa la cambia por el logo del gimnasio.
+Los accesos directos toman su imagen de `icono.ico`. Empieza con la pesa y el programa la cambia por el logo del gimnasio,
+avisando a Windows. El escritorio cambia en ese momento; la barra de tareas, al volver a abrir el programa.
 
 ## Crear el instalador
 Necesita JDK 25, Maven e [Inno Setup 6](https://jrsoftware.org/isinfo.php). Desde `escritorio/empaquetado`:

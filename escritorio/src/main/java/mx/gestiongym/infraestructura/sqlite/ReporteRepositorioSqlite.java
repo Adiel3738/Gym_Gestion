@@ -83,7 +83,8 @@ public class ReporteRepositorioSqlite implements ReporteRepositorio {
     @Override
     public List<Parte> masConstantes(String idNegocio, LocalDate desde, LocalDate hasta, int limite) {
         return consultar("SELECT s.nombre, t.total FROM (SELECT id_socio, COUNT(*) AS total FROM visitas "
-                        + "WHERE id_negocio = ? AND dia BETWEEN ? AND ? AND id_socio IS NOT NULL GROUP BY id_socio) t "
+                        + "WHERE id_negocio = ? AND dia BETWEEN ? AND ? AND id_socio IS NOT NULL "
+                        + "AND anulada_utc IS NULL GROUP BY id_socio) t "
                         + "JOIN socios s ON s.id_socio = t.id_socio ORDER BY t.total DESC, s.nombre LIMIT ?",
                 r -> new Parte(r.getString(1), r.getLong(2)), idNegocio, desde.toString(), hasta.toString(), limite);
     }

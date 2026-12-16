@@ -18,6 +18,7 @@ import javafx.scene.control.TextField;
 import javafx.scene.control.ToggleButton;
 import javafx.scene.input.KeyCombination;
 import javafx.scene.layout.BorderPane;
+import javafx.scene.layout.HBox;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import mx.gestiongym.aplicacion.Servicios;
@@ -33,6 +34,7 @@ public class PrincipalController {
 
     private final Servicios.DeSesion sesion;
     private final Runnable alSalir;
+    private final Runnable alRestaurar;
     private final InicioController inicio;
     private Negocio negocio;
     private final ReportesController reportes;
@@ -57,6 +59,7 @@ public class PrincipalController {
     @FXML private StackPane capa;
     @FXML private Label seccion;
     @FXML private Firma firma;
+    @FXML private HBox buscador;
     @FXML private TextField busqueda;
     @FXML private Button irInicio;
     @FXML private Button irSocios;
@@ -73,17 +76,19 @@ public class PrincipalController {
     @FXML private MenuItem opcionCodigo;
     @FXML private ToggleButton modoOscuro;
 
-    PrincipalController(Negocio negocio, Servicios.DeSesion sesion, Runnable alSalir) {
+    PrincipalController(Negocio negocio, Servicios.DeSesion sesion, Runnable alSalir, Runnable alRestaurar) {
         this.sesion = sesion;
         this.negocio = negocio;
         reportes = new ReportesController(sesion.reportes(), LocalDate::now);
         this.alSalir = alSalir;
+        this.alRestaurar = alRestaurar;
         inicio = new InicioController(this, sesion);
         socios = new SociosController(this, sesion.socios(), sesion.cobros(), puede(Permiso.CAMBIAR_ESTADO_SOCIOS),
                 puede(Permiso.IMPORTAR_SOCIOS));
         planes = new PlanesController(this, sesion.planes());
         pagos = new PagosController(this, sesion.cobros());
-        visitas = new VisitasController(this, sesion.visitas(), puede(Permiso.GESTIONAR_PLANES));
+        visitas = new VisitasController(this, sesion.visitas(), puede(Permiso.GESTIONAR_PLANES),
+                puede(Permiso.ANULAR_VISITAS));
         empleados = new EmpleadosController(this, sesion);
         bitacora = new BitacoraController(sesion.bitacora());
     }
@@ -138,7 +143,12 @@ public class PrincipalController {
             Apariencia.aplicar(escena, oscuro);
         });
         escena.getAccelerators().put(KeyCombination.valueOf("Shortcut+K"), () -> {
-            if (!capa.isVisible()) {
+            if (capa.isVisible()) {
+                return;
+            }
+            if (!buscador.isVisible()) {
+                visitas.enfocar();
+            } else {
                 busqueda.requestFocus();
                 busqueda.selectAll();
             }
@@ -209,6 +219,11 @@ public class PrincipalController {
     @FXML
     private void mostrarConfiguracion() {
         mostrar(vistaConfiguracion, irConfiguracion, "Configuración");
+    }
+
+    /** Los datos ya son otros, también las cuentas: hay que empezar desde el acceso. */
+    void restaurado() {
+        alRestaurar.run();
     }
 
     @FXML
@@ -304,6 +319,9 @@ public class PrincipalController {
         }
         contenido.getChildren().setAll(vista);
         seccion.setText(titulo);
+        // Visitas tiene su propio buscador, que registra la entrada; dos juntos confunden.
+        buscador.setVisible(vista != vistaVisitas);
+        buscador.setManaged(vista != vistaVisitas);
         for (Button b : List.of(irInicio, irSocios, irMembresias, irVisitas, irPagos, irEmpleados,
                 irBitacora, irReportes, irConfiguracion)) {
             b.pseudoClassStateChanged(ACTIVA, b == opcion);

@@ -4,6 +4,12 @@ import java.awt.Image;
 import java.awt.image.BufferedImage;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
+import java.lang.foreign.Arena;
+import java.lang.foreign.FunctionDescriptor;
+import java.lang.foreign.Linker;
+import java.lang.foreign.MemorySegment;
+import java.lang.foreign.SymbolLookup;
+import java.lang.foreign.ValueLayout;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.nio.file.Files;
@@ -35,8 +41,21 @@ public final class IconoWindows {
         } finally {
             Files.deleteIfExists(nuevo);
         }
-        // Windows recuerda los iconos; esto le pide volver a leerlos.
-        new ProcessBuilder("ie4uinit.exe", "-show").start();
+        actualizarEscritorio();
+    }
+
+    /** Windows recuerda los iconos. Este aviso hace que el escritorio y la barra de tareas los vuelvan a leer. */
+    private static void actualizarEscritorio() throws IOException {
+        int cambioGeneral = 0x08000000; // SHCNE_ASSOCCHANGED: con uno solo del archivo, el escritorio no se entera.
+        int esperar = 0x1000; // SHCNF_FLUSH
+        try (Arena memoria = Arena.ofConfined()) {
+            var funcion = SymbolLookup.libraryLookup("shell32", memoria).find("SHChangeNotify").orElseThrow();
+            Linker.nativeLinker().downcallHandle(funcion, FunctionDescriptor.ofVoid(ValueLayout.JAVA_INT,
+                    ValueLayout.JAVA_INT, ValueLayout.ADDRESS, ValueLayout.ADDRESS))
+                    .invokeExact(cambioGeneral, esperar, MemorySegment.NULL, MemorySegment.NULL);
+        } catch (Throwable e) {
+            throw new IOException("Windows no actualizó los iconos", e);
+        }
     }
 
     static byte[] crear(int[] argb, int lado) throws IOException {

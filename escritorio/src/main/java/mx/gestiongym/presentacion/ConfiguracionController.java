@@ -1,5 +1,7 @@
 package mx.gestiongym.presentacion;
 
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.time.Instant;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
@@ -15,7 +17,10 @@ import javafx.scene.control.Label;
 import javafx.scene.control.ToggleButton;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
+import javafx.stage.DirectoryChooser;
 import javafx.util.Duration;
+import mx.gestiongym.aplicacion.CopiaExterna;
+import mx.gestiongym.aplicacion.CopiaLocal;
 import mx.gestiongym.aplicacion.EstadoRespaldo;
 import mx.gestiongym.aplicacion.PerfilGimnasioServicio;
 import mx.gestiongym.aplicacion.RespaldoServicio;
@@ -23,6 +28,7 @@ import mx.gestiongym.aplicacion.Respaldos;
 import mx.gestiongym.dominio.Negocio;
 import mx.gestiongym.dominio.Permiso;
 import mx.gestiongym.dominio.Usuario;
+import mx.gestiongym.dominio.ValidacionException;
 
 public class ConfiguracionController {
     private static final DateTimeFormatter MOMENTO =
@@ -36,8 +42,12 @@ public class ConfiguracionController {
     private final PerfilGimnasioServicio perfil;
     private final Timeline refresco = new Timeline(new KeyFrame(Duration.seconds(2), e -> consultar()));
     private String direccion;
+    private CopiaExterna externa;
     @FXML private VBox respaldos;
     @FXML private Label estadoLocal;
+    @FXML private Label estadoExterno;
+    @FXML private Button quitarCarpeta;
+    @FXML private Button elegirCarpeta;
     @FXML private Label estadoWeb;
     @FXML private Button subirAhora;
     @FXML private StackPane retrato;
@@ -152,6 +162,14 @@ public class ConfiguracionController {
     private void mostrar(EstadoRespaldo e) {
         describir(estadoLocal, e.errorLocal(), "Última copia: " + momento(e.copiaLocal(), "todavía ninguna")
                 + " · Se renueva sola y se conservan " + Respaldos.DIAS + " días");
+        externa = e.externa();
+        quitarCarpeta.setVisible(externa != null);
+        quitarCarpeta.setManaged(externa != null);
+        elegirCarpeta.setText(externa == null ? "Elegir carpeta" : "Cambiar");
+        String ultima = externa == null ? "" : "Última copia: " + momento(externa.ultima(), "todavía ninguna");
+        describir(estadoExterno, e.errorExterno() == null ? null : e.errorExterno() + " " + ultima,
+                externa == null ? "Elige tu carpeta de Google Drive o una USB. Protege los datos si la computadora se "
+                        + "daña o se pierde." : externa.carpeta() + " · " + ultima);
         direccion = e.direccion();
         subirAhora.setVisible(direccion != null);
         subirAhora.setManaged(direccion != null);
@@ -177,6 +195,104 @@ public class ConfiguracionController {
     @FXML
     private void copiar() {
         pedir(servicio::copiarAhora, estadoLocal);
+    }
+
+    @FXML
+    private void elegirCarpeta() {
+        DirectoryChooser carpetas = new DirectoryChooser();
+        carpetas.setTitle("Elegir dónde guardar la otra copia");
+        if (externa != null && Files.isDirectory(externa.carpeta())) {
+            carpetas.setInitialDirectory(externa.carpeta().toFile());
+        }
+        var elegida = carpetas.showDialog(elegirCarpeta.getScene().getWindow());
+        if (elegida != null) {
+            usarCarpeta(elegida.toPath());
+        }
+    }
+
+    @FXML
+    private void quitarCarpeta() {
+        usarCarpeta(null); // Las copias que ya están ahí no se borran.
+    }
+
+    /** Un error se muestra en una hoja: el estado se renueva cada dos segundos y lo taparía. */
+    void usarCarpeta(Path carpeta) {
+        Tareas.ejecutar(() -> {
+            servicio.usarCarpeta(carpeta);
+            return null;
+        }, listo -> consultar(), error -> {
+            Hoja hoja = new Hoja("No se cambió la carpeta", error);
+            hoja.acciones("Entendido", () -> () -> null, listo -> principal.cerrarHoja(), null, null);
+            principal.abrirHoja(hoja);
+        });
+    }
+
+    @FXML
+    private void restaurar() {
+        Tareas.ejecutar(servicio::copias, copias -> {
+            if (estadoLocal.getScene() != null) {
+                abrirRestauracion(copias.stream().map(Opcion::de).toArray(Opcion[]::new));
+            }
+        }, estadoLocal::setText);
+    }
+
+    private record Opcion(Path archivo, String texto) {
+
+        static Opcion de(CopiaLocal copia) {
+            String nombre = copia.archivo().getFileName().toString();
+            return new Opcion(copia.archivo(), MOMENTO.format(copia.fecha()) + " · "
+                    + (nombre.contains("antes-de-actualizar") ? "Antes de actualizar"
+                    : nombre.contains("antes-de-importar") ? "Antes de importar socios"
+                    : nombre.contains("antes-de-restaurar") ? "Antes de restaurar" : "Copia del día"));
+        }
+
+        @Override
+        public String toString() {
+            return texto;
+        }
+    }
+
+    private void abrirRestauracion(Opcion[] copias) {
+        Hoja hoja = new Hoja("Restaurar un respaldo", "Todo quedará como estaba en esa copia y lo registrado después "
+                + "dejará de aparecer. Antes se guarda una copia de lo que tienes ahora.");
+        var copia = hoja.opcion("copiaRespaldo", "Copia", copias, null);
+        Button otro = new Button("Buscar en Drive o en una USB…");
+        otro.setId("otroRespaldo");
+        otro.getStyleClass().add("enlace");
+        otro.setOnAction(e -> Vistas.elegirRespaldo(otro).ifPresent(archivo -> {
+            Opcion elegido = new Opcion(archivo, archivo.toString());
+            copia.getItems().addFirst(elegido);
+            copia.setValue(elegido);
+        }));
+        hoja.getChildren().add(otro);
+        var contenido = hoja.aviso("contenidoRespaldo");
+        contenido.setText("Elige una copia para ver qué contiene.");
+        copia.valueProperty().addListener((o, antes, elegida) -> {
+            contenido.setText("Revisando…");
+            Tareas.ejecutar(() -> servicio.revisar(elegida.archivo()), c -> {
+                if (copia.getValue() == elegida) {
+                    contenido.setText(c.gimnasio() + " · " + (c.socios() == 1 ? "1 socio" : c.socios() + " socios")
+                            + "\nÚltimo movimiento: " + momento(c.ultimoMovimiento(), "ninguno"));
+                }
+            }, error -> {
+                if (copia.getValue() == elegida) {
+                    contenido.setText(error);
+                }
+            });
+        });
+        var clave = hoja.secreto("claveRestaurar", "Tu contraseña actual");
+        hoja.acciones("Restaurar", () -> {
+            Opcion elegida = copia.getValue();
+            String contrasena = clave.getText();
+            return () -> {
+                if (elegida == null) {
+                    throw new ValidacionException("Elige una copia.");
+                }
+                servicio.restaurar(elegida.archivo(), contrasena);
+                return null;
+            };
+        }, listo -> principal.restaurado(), "Cancelar", principal::cerrarHoja);
+        principal.abrirHoja(hoja);
     }
 
     @FXML

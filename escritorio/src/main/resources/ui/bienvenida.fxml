@@ -15,5 +15,6 @@
         <VBox fx:id="elegirLogo"/>
         <Label fx:id="error" wrapText="true" styleClass="error"/>
         <Button fx:id="continuar" text="Continuar" maxWidth="Infinity" defaultButton="true" onAction="#guardar" styleClass="principal"/>
+        <Button fx:id="recuperar" text="¿Ya usabas el programa? Recupera tu respaldo" onAction="#recuperar" styleClass="enlace"/>
     </VBox>
 </StackPane>

@@ -31,7 +31,7 @@
                     <HBox styleClass="barra">
                         <Label fx:id="seccion" minWidth="-Infinity" styleClass="subtitulo"/>
                         <Region HBox.hgrow="ALWAYS"/>
-                        <HBox styleClass="buscador">
+                        <HBox fx:id="buscador" styleClass="buscador">
                             <Icono nombre="buscar"/>
                             <TextField fx:id="busqueda" promptText="Buscar socio (nombre, número o teléfono)" accessibleText="Buscar socio por nombre, número o teléfono" HBox.hgrow="ALWAYS"/>
                             <Label text="Ctrl + K" minWidth="-Infinity" styleClass="tecla"/>

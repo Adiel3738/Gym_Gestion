@@ -19,6 +19,8 @@ ArchitecturesInstallIn64BitMode=x64compatible
 MinVersion=10.0
 CloseApplications=yes
 RestartApplications=no
+; Al terminar le avisa a Windows que vuelva a leer los iconos.
+ChangesAssociations=yes
 SetupIconFile=app.ico
 UninstallDisplayIcon={app}\{#Nombre}.exe
 WizardStyle=modern

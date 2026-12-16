@@ -1,12 +1,15 @@
 package mx.gestiongym.presentacion;
 
+import java.io.File;
 import java.io.IOException;
 import java.io.UncheckedIOException;
+import java.nio.file.Path;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.time.temporal.ChronoUnit;
 import java.util.Locale;
+import java.util.Optional;
 import java.util.function.Function;
 import javafx.fxml.FXMLLoader;
 import javafx.scene.Node;
@@ -16,6 +19,7 @@ import javafx.scene.control.ButtonBar;
 import javafx.scene.control.ButtonType;
 import javafx.scene.control.Label;
 import javafx.scene.control.TableCell;
+import javafx.stage.FileChooser;
 
 final class Vistas {
 
@@ -90,6 +94,14 @@ final class Vistas {
         alerta.setTitle(accion);
         alerta.setHeaderText(pregunta);
         return alerta.showAndWait().filter(si::equals).isPresent();
+    }
+
+    /** Pide el archivo de un respaldo; vacío si se cancela. */
+    static Optional<Path> elegirRespaldo(Node origen) {
+        FileChooser archivos = new FileChooser();
+        archivos.setTitle("Elegir respaldo");
+        archivos.getExtensionFilters().add(new FileChooser.ExtensionFilter("Respaldos del gimnasio", "*.db"));
+        return Optional.ofNullable(archivos.showOpenDialog(origen.getScene().getWindow())).map(File::toPath);
     }
 
     private static String inicial(String palabra) {

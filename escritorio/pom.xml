@@ -4,7 +4,7 @@
   <modelVersion>4.0.0</modelVersion>
   <groupId>mx.gestiongym</groupId>
   <artifactId>escritorio</artifactId>
-  <version>1.1.0</version>
+  <version>1.2.0</version>
   <name>GestionGym - Escritorio</name>
   <properties>
     <maven.compiler.release>25</maven.compiler.release>

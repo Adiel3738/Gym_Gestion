@@ -44,10 +44,21 @@ public class Navegador {
                 () -> {
                     Firma.enVentana(escena, new Negocio("", "Gimnasio")); // Mientras se escribe el nombre real.
                     mostrar(Vistas.cargar("bienvenida", new BienvenidaController(a.servicios().negocios(),
-                            n -> pedirAcceso(a.servicios(), n, null))));
+                            a.servicios().respaldos(), n -> pedirAcceso(a.servicios(), n, null),
+                            () -> entrarDespuesDeRestaurar(a.servicios()))));
                 }),
                 error -> mostrar(aviso("No se pudo preparar la base de datos. "
                         + "Cierra el programa y vuelve a intentarlo. Si continúa, solicita soporte.")));
+    }
+
+    private void entrarDespuesDeRestaurar(Servicios servicios) {
+        Tareas.siPierdeAcceso(null); // La sesión anterior ya no corresponde a estos datos.
+        if (vigilancia != null) {
+            vigilancia.stop();
+        }
+        Tareas.ejecutar(() -> servicios.negocios().actual().orElseThrow(), negocio -> pedirAcceso(servicios, negocio,
+                "Respaldo restaurado. Entra con el usuario y la contraseña que tenía esa copia."),
+                error -> mostrar(aviso(error)));
     }
 
     private void pedirAcceso(Servicios servicios, Negocio negocio, String motivo) {
@@ -80,7 +91,7 @@ public class Navegador {
         Tareas.siPierdeAcceso(motivo -> pedirAcceso(servicios, negocio, motivo));
         var sesion = servicios.sesionDe().apply(negocio, quien);
         var principal = new PrincipalController(negocio, sesion,
-                () -> pedirAcceso(servicios, negocio, null));
+                () -> pedirAcceso(servicios, negocio, null), () -> entrarDespuesDeRestaurar(servicios));
         mostrar(Vistas.cargar("principal", principal));
         principal.conectar(escena);
         // Lo ya cargado sigue a la vista aunque nadie pulse nada, así que el acceso se revisa solo.

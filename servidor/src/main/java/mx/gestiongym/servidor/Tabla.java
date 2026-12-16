@@ -10,6 +10,7 @@ import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.stream.Collectors;
 import tools.jackson.databind.JsonNode;
 
@@ -23,8 +24,13 @@ enum Tabla {
     PAGOS("folio:N concepto:T total_centavos:N forma:T id_usuario:T cobrado_utc:M cancelado_utc:M cancelado_por:T "
             + "motivo_cancelacion:T"),
     MEMBRESIAS("id_socio:T id_plan:T id_pago:T inicio:D vence:D dia_corte:N"),
-    VISITAS("id_socio:T nombre:T id_pago:T id_usuario:T dia:D registrada_utc:M"),
+    VISITAS("id_socio:T nombre:T id_pago:T id_usuario:T dia:D registrada_utc:M anulada_utc:M anulada_por:T "
+            + "motivo_anulacion:T"),
     AUDITORIA("id_usuario:T nombre_usuario:T accion:T id_registro:T detalle:T fecha_utc:M");
+
+    /** Las que un programa anterior todavía no envía. */
+    private static final Set<String> AGREGADAS = Set.of("socios.importado", "socios.vigente_hasta",
+            "visitas.anulada_utc", "visitas.anulada_por", "visitas.motivo_anulacion");
 
     /** Nombre de la columna y su tipo: T texto, N número entero, D día, M momento en UTC. */
     private final Map<String, Character> columnas = new LinkedHashMap<>();
@@ -62,12 +68,8 @@ enum Tabla {
         columnas.forEach((columna, tipo) -> {
             JsonNode valor = datos.get(columna);
             if (valor == null) { // Falta, que no es lo mismo que venir en null.
-                if (this == SOCIOS && columna.equals("importado")) {
-                    valores.add(0);
-                    return;
-                }
-                if (this == SOCIOS && columna.equals("vigente_hasta")) {
-                    valores.add(null);
+                if (AGREGADAS.contains(nombre() + "." + columna)) {
+                    valores.add(columna.equals("importado") ? 0 : null);
                     return;
                 }
                 throw new EventoInvalidoException("Falta " + nombre() + "." + columna);

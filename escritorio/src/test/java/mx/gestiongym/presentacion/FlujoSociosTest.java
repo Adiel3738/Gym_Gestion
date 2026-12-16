@@ -58,6 +58,53 @@ class FlujoSociosTest {
         esperar(() -> !nodo("#periodo").isDisabled()); // Deja terminar la consulta antes de borrar la base.
     }
 
+    @Test
+    void restaurarPideLaContrasenaYRegresaAlAcceso() throws Exception {
+        var anteriores = Composicion.abrir(carpeta);
+        var negocio = anteriores.negocios().crear("Gym");
+        var admin = anteriores.accesoDe().apply(negocio)
+                .crearAdministrador("Laura", "laura", "gimnasio-2026", "gimnasio-2026").autenticado();
+        anteriores.respaldos().cerrar(); // Deja la copia del día, todavía sin socios.
+        anteriores.sesionDe().apply(negocio, admin).socios()
+                .registrar(new mx.gestiongym.dominio.DatosSocio("Ana", null, null, null));
+
+        Navegador navegador = enVentana(Navegador::new);
+        escena = navegador.escena();
+        enVentana(() -> { navegador.iniciar(() -> Composicion.abrir(carpeta)); return null; });
+        esperar(() -> nodo("#olvido") != null);
+        escribir("#acceso", "laura");
+        escribir("#contrasena", "gimnasio-2026");
+        pulsar("#guardarHoja");
+        esperar(() -> nodo("#sociosActivos") != null && texto("#sociosActivos").equals("1"));
+        pulsar("#irConfiguracion");
+        pulsar("#restaurar");
+        esperar(() -> nodo("#copiaRespaldo") != null);
+        pulsar("#guardarHoja");
+        esperar(() -> texto("#errorHoja").contains("Elige una copia"));
+        enVentana(() -> {
+            ((javafx.scene.control.ComboBox<?>) nodo("#copiaRespaldo")).getSelectionModel().select(0);
+            return null;
+        });
+        esperar(() -> texto("#contenidoRespaldo").startsWith("Gym · 0 socios"));
+        escribir("#claveRestaurar", "equivocada-2026");
+        pulsar("#guardarHoja");
+        esperar(() -> !texto("#errorHoja").isEmpty() && !nodo("#guardarHoja").isDisabled());
+        escribir("#claveRestaurar", "gimnasio-2026");
+        pulsar("#guardarHoja");
+        esperar(() -> nodo("#olvido") != null);
+        escribir("#acceso", "laura");
+        escribir("#contrasena", "gimnasio-2026");
+        pulsar("#guardarHoja");
+        esperar(() -> nodo("#sociosActivos") != null && texto("#sociosActivos").equals("0"));
+
+        // Termina la sesión y las consultas pendientes antes de borrar la base.
+        enVentana(() -> { ((MenuButton) nodo("#menuUsuario")).getItems().getLast().fire(); return null; });
+        esperar(() -> nodo("#olvido") != null);
+        var pendientes = new CompletableFuture<Void>();
+        enVentana(() -> { Tareas.ejecutar(() -> null, listo -> pendientes.complete(null), error -> { }); return null; });
+        pendientes.get(10, TimeUnit.SECONDS);
+    }
+
     private DatePicker fecha(String id) {
         return (DatePicker) nodo(id);
     }
@@ -182,10 +229,34 @@ class FlujoSociosTest {
         esperar(() -> nodo("#guardarHoja") == null
                 && tabla().getItems().getFirst().pagado(java.time.LocalDate.now()));
         pulsar("#irVisitas");
-        esperar(() -> nodo("#campoSocio") != null && texto("#resultadoEntrada").contains("Hola"));
+        esperar(() -> nodo("#campoSocio") != null && texto("#resultadoEntrada").contains("Quién"));
         escribir("#campoSocio", "5512345678");
         pulsar("#registrarEntrada");
         esperar(() -> texto("#resultadoEntrada").contains("María Gómez Ruiz") && texto("#conteoVisitas").startsWith("1 "));
+
+        // Con parte del nombre aparece en la lista; Enter la propone y el segundo Enter avisa que ya entró.
+        escribir("#campoSocio", "gomez");
+        esperar(() -> nodo("#panelCandidatos").isVisible()
+                && ((TableView<?>) nodo("#tablaCandidatos")).getItems().size() == 1);
+        pulsar("#registrarEntrada");
+        esperar(() -> texto("#resultadoEntrada").contains("¿Es esta persona?"));
+        pulsar("#registrarEntrada");
+        esperar(() -> texto("#resultadoEntrada").startsWith("Ya visitó hoy · María") && nodo("#panelVisitas").isVisible()
+                && texto("#conteoVisitas").startsWith("1 "));
+
+        // Una entrada equivocada se anula con motivo y el socio puede volver a registrarse.
+        assertFalse(enVentana(() -> nodo("#buscador").isVisible()), "Visitas tiene su propio buscador");
+        assertTrue(enVentana(() -> nodo("#anularVisita").isDisabled()));
+        enVentana(() -> { ((TableView<?>) nodo("#tablaVisitas")).getSelectionModel().select(0); return null; });
+        pulsar("#anularVisita");
+        pulsar("#guardarHoja");
+        esperar(() -> texto("#errorHoja").contains("motivo"));
+        escribir("#motivoVisita", "Era otra persona");
+        pulsar("#guardarHoja");
+        esperar(() -> nodo("#guardarHoja") == null && texto("#conteoVisitas").startsWith("0 "));
+        escribir("#campoSocio", "1");
+        pulsar("#registrarEntrada");
+        esperar(() -> texto("#conteoVisitas").startsWith("1 "));
 
         // La visita suelta no se puede cobrar hasta que tenga precio.
         assertTrue(enVentana(() -> nodo("#cobrarVisita").isDisabled()));
@@ -236,7 +307,7 @@ class FlujoSociosTest {
         assertEquals("Gym Central", enVentana(() -> texto("#gimnasio")));
         assertFalse(enVentana(() -> nodo("#editarGimnasio").isVisible()));
         pulsar("#irVisitas");
-        assertFalse(enVentana(() -> nodo("#cambiarPrecio").isVisible()));
+        assertFalse(enVentana(() -> nodo("#cambiarPrecio").isVisible() || nodo("#anularVisita").isVisible()));
         assertFalse(enVentana(() -> nodo("#irEmpleados").isVisible() || nodo("#irBitacora").isVisible()
                 || nodo("#irMembresias").isVisible() || nodo("#irPagos").isVisible()
                 || nodo("#irReportes").isVisible()));

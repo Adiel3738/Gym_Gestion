@@ -19,7 +19,14 @@
             <HBox styleClass="fila">
                 <StackPane styleClass="ficha-icono, azul"><Icono nombre="copia"/></StackPane>
                 <VBox HBox.hgrow="ALWAYS"><Label text="En este equipo" styleClass="fuerte"/><Label fx:id="estadoLocal" wrapText="true" styleClass="secundario"/></VBox>
+                <Button fx:id="restaurar" text="Restaurar" minWidth="-Infinity" onAction="#restaurar"/>
                 <Button fx:id="copiarAhora" text="Copiar ahora" minWidth="-Infinity" onAction="#copiar"/>
+            </HBox>
+            <HBox styleClass="fila">
+                <StackPane styleClass="ficha-icono, morado"><Icono nombre="carpeta"/></StackPane>
+                <VBox HBox.hgrow="ALWAYS"><Label text="En Google Drive o una USB" styleClass="fuerte"/><Label fx:id="estadoExterno" wrapText="true" styleClass="secundario"/></VBox>
+                <Button fx:id="quitarCarpeta" text="Quitar" minWidth="-Infinity" visible="false" managed="false" onAction="#quitarCarpeta"/>
+                <Button fx:id="elegirCarpeta" text="Elegir carpeta" minWidth="-Infinity" onAction="#elegirCarpeta"/>
             </HBox>
             <HBox styleClass="fila">
                 <StackPane styleClass="ficha-icono, verde"><Icono nombre="nube"/></StackPane>

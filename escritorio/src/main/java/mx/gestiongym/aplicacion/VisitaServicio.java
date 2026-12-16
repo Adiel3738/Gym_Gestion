@@ -2,9 +2,8 @@ package mx.gestiongym.aplicacion;
 
 import java.time.Clock;
 import java.time.DayOfWeek;
-import java.time.Duration;
-import java.time.Instant;
 import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
 import java.time.temporal.TemporalAdjusters;
 import java.util.List;
 import java.util.Optional;
@@ -12,14 +11,16 @@ import java.util.stream.IntStream;
 import mx.gestiongym.dominio.Dinero;
 import mx.gestiongym.dominio.FormaPago;
 import mx.gestiongym.dominio.Permiso;
+import mx.gestiongym.dominio.Socio;
 import mx.gestiongym.dominio.Usuario;
 import mx.gestiongym.dominio.ValidacionException;
 
 /** Entradas al gimnasio: las de socios, que deben estar pagados, y las visitas sueltas, que se cobran. */
 public class VisitaServicio {
 
-    /** Dos registros seguidos del mismo socio cuentan como uno; después puede salir y volver a entrar. */
-    public static final Duration REPETIDA = Duration.ofMinutes(10);
+    /** Máximo de socios que muestra la búsqueda. */
+    public static final int LIMITE = 20;
+    private static final DateTimeFormatter MOMENTO = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
 
     private final VisitaRepositorio visitas;
     private final Sesion sesion;
@@ -31,16 +32,48 @@ public class VisitaServicio {
         this.reloj = reloj;
     }
 
-    public Entrada registrar(String numeroOTelefono) {
-        Usuario actor = sesion.exigir(Permiso.ATENDER_SOCIOS);
-        String texto = numeroOTelefono == null ? "" : numeroOTelefono.strip();
-        String digitos = texto.replaceAll("\\D", "");
-        if (digitos.isEmpty() || !texto.matches("[\\d\\s()+-]+")) {
-            throw new ValidacionException("Escribe tu número de socio o tu teléfono completo.");
+    /** Sin texto no hay resultados: aquí no se muestra la lista completa de socios. */
+    public List<Candidato> buscar(String texto) {
+        sesion.exigir(Permiso.ATENDER_SOCIOS);
+        String limpio = texto == null ? "" : texto.strip();
+        return limpio.isEmpty() ? List.of() : visitas.buscar(sesion.idNegocio(), limpio, LocalDate.now(reloj), LIMITE);
+    }
+
+    /** Registra solo si el número, el teléfono o el nombre completo corresponde a un único socio. */
+    public Entrada registrar(String texto) {
+        Movimiento movimiento = entrada();
+        if (texto == null || texto.isBlank()) {
+            throw new ValidacionException("Escribe el nombre, el número de socio o el teléfono.");
         }
-        Instant ahora = reloj.instant();
-        return visitas.registrar(sesion.idNegocio(), digitos, LocalDate.now(reloj), ahora, ahora.minus(REPETIDA),
-                new Movimiento(actor.id(), Permiso.ATENDER_SOCIOS, "Visita registrada", ""));
+        return visitas.registrar(sesion.idNegocio(), texto.strip(), LocalDate.now(reloj), reloj.instant(), movimiento);
+    }
+
+    public Entrada registrar(Socio socio) {
+        Movimiento movimiento = entrada();
+        return visitas.registrar(sesion.idNegocio(), socio, LocalDate.now(reloj), reloj.instant(), movimiento);
+    }
+
+    /** Para una entrada registrada a la persona equivocada. El socio puede volver a registrarse ese mismo día. */
+    public void anular(Visita visita, String motivo) {
+        Usuario actor = sesion.exigir(Permiso.ANULAR_VISITAS);
+        if (visita.suelta()) {
+            throw new ValidacionException("Una visita suelta se cancela en Pagos, junto con su cobro.");
+        }
+        String limpio = motivo == null ? "" : motivo.strip();
+        if (limpio.isEmpty() || limpio.length() > 200) {
+            throw new ValidacionException("Escribe el motivo de la anulación (máximo 200 caracteres).");
+        }
+        String detalle = visita.nombre() + ", entrada del " + MOMENTO.withZone(reloj.getZone()).format(visita.fecha())
+                + ". Motivo: " + limpio;
+        if (!visitas.anular(sesion.idNegocio(), visita, limpio, reloj.instant(),
+                new Movimiento(actor.id(), Permiso.ANULAR_VISITAS, "Visita anulada", detalle))) {
+            throw new ValidacionException("Esa visita ya estaba anulada.");
+        }
+    }
+
+    private Movimiento entrada() {
+        Usuario actor = sesion.exigir(Permiso.ATENDER_SOCIOS);
+        return new Movimiento(actor.id(), Permiso.ATENDER_SOCIOS, "Visita registrada", "");
     }
 
     public Cobro cobrarSuelta(String nombre, Dinero precio, FormaPago forma) {

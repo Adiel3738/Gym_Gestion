@@ -26,6 +26,7 @@ public class Icono extends Region {
             Map.entry("ocultar", "M2 12c2.5-4.5 6-7 10-7s7.5 2.5 10 7c-2.5 4.5-6 7-10 7s-7.5-2.5-10-7z M9 12a3 3 0 1 0 6 0 3 3 0 1 0-6 0z M4 20L20 4"),
             Map.entry("campana", "M6 10a6 6 0 0 1 12 0c0 5 2 6 2 7H4c0-1 2-2 2-7z M10 20a2 2 0 0 0 4 0"),
             Map.entry("copia", "M4 4h12l4 4v12H4z M8 4v5h7V4 M8 20v-6h8v6"),
+            Map.entry("carpeta", "M3 6a1 1 0 0 1 1-1h5l2 3h9a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z"),
             Map.entry("nube", "M7 19a5 5 0 0 1-.5-10A6 6 0 0 1 18 10a4.5 4.5 0 0 1 0 9 M12 20v-8 M9 15l3-3 3 3"),
             Map.entry("tema", "M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5z"));
 

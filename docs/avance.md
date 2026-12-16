@@ -31,9 +31,10 @@
 - [x] Consulta y cancelación de cobros con motivo
 
 ## Etapa 5: visitas e inicio
-- [x] Entrada de socios con su número o teléfono; sin pagar no se registra
+- [x] Entrada de socios, una por día, buscando por nombre, número o teléfono; sin pagar no se registra
 - [x] Visitas sueltas con precio, cobro y folio
 - [x] Inicio con visitas e ingresos de hoy, gráfica de la semana y actividad reciente
+- [x] Anulación de visitas equivocadas, con motivo y solo por el administrador
 
 ## Etapa 6: interfaz completa
 - [x] Reportes de ingresos, asistencia y altas por periodo
@@ -42,6 +43,8 @@
 
 ## Etapa 7: respaldos
 - [x] Copia local automática, verificada, de los últimos 7 días con uso
+- [x] Otra copia en Google Drive, OneDrive o una USB
+- [x] Restauración desde Configuración o al instalar en otra computadora
 - [x] Cola de registros por subir, guardada junto con cada cambio
 - [x] API y base MySQL que reciben los registros de cada gimnasio
 - [ ] Instalación en el VPS con HTTPS

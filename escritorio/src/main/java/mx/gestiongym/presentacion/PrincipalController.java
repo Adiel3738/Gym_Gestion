@@ -108,7 +108,7 @@ public class PrincipalController {
         vistaReportes = Vistas.cargar("reportes", reportes);
         vistaConfiguracion = Vistas.cargar("configuracion", new ConfiguracionController(
                 this, sesion.usuario(), modoOscuro.selectedProperty(), "Versión " + leerVersion(), sesion.respaldos(),
-                sesion.perfilGimnasio()));
+                sesion.perfilGimnasio(), sesion.socios()));
         permitir(irReportes, Permiso.VER_REPORTES);
         permitir(irEmpleados, Permiso.GESTIONAR_USUARIOS);
         permitir(irBitacora, Permiso.VER_BITACORA);

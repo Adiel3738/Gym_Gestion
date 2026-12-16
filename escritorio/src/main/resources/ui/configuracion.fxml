@@ -56,5 +56,13 @@
             </HBox>
             <Label fx:id="avisoGimnasio" wrapText="true" styleClass="secundario"/>
         </VBox>
+        <VBox fx:id="eliminacion" styleClass="tarjeta">
+            <Label text="Empezar de nuevo" styleClass="encabezado"/>
+            <HBox styleClass="fila">
+                <StackPane styleClass="ficha-icono, ambar"><Icono nombre="socios"/></StackPane>
+                <VBox HBox.hgrow="ALWAYS"><Label text="Eliminar a todos los socios" styleClass="fuerte"/><Label fx:id="avisoEliminacion" text="Úsalo si importaste una lista equivocada. Los cobros se conservan." wrapText="true" styleClass="secundario"/></VBox>
+                <Button fx:id="eliminarSocios" text="Eliminar socios…" minWidth="-Infinity" onAction="#eliminarSocios"/>
+            </HBox>
+        </VBox>
     </VBox>
 </ScrollPane>

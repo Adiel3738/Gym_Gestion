@@ -93,6 +93,9 @@ final class ListaSocios {
     private static final Pattern SIN_FECHA =
             Pattern.compile("-+|—|n/?a|no|ningun[oa]|no pagado|vencid[oa]|pendiente|debe");
 
+    /** Huellas de un archivo convertido sin respetar los acentos: «L?pez», «L\uFFFDpez» o «LÃ³pez». */
+    private static final Pattern DANADO = Pattern.compile("[?\\uFFFD]|[ÃÂ][\\u0080-\\u00BF\\u0192\\u2018-\\u201D]");
+
     private final LocalDate hoy;
 
     private ListaSocios(LocalDate hoy) {
@@ -365,6 +368,9 @@ final class ListaSocios {
             l.falla("No encontré el nombre");
         } else if (l.nombre.matches(".*\\d.*")) {
             l.avisos.add("El nombre tiene números");
+        }
+        if (DANADO.matcher(l.nombre).find()) {
+            l.avisos.add("Nombre con acentos dañados; corrígelo en la lista");
         }
         return l;
     }

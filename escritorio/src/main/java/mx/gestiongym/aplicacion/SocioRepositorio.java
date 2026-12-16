@@ -23,6 +23,15 @@ public interface SocioRepositorio {
     /** Devuelve false si el socio no existe en ese gimnasio o cambió desde que se leyó. */
     boolean cambiarEstado(String idNegocio, Socio leido, boolean activo, Movimiento movimiento);
 
+    /** Todos los del gimnasio, también los dados de baja. */
+    int contar(String idNegocio);
+
+    /**
+     * Elimina a todos los socios, con una copia de la base antes de empezar. Sus pagos se conservan. Devuelve false, sin
+     * cambiar nada, si ya no son tantos como se confirmó.
+     */
+    boolean eliminarTodos(String idNegocio, int confirmados, Instant ahora, Movimiento movimiento);
+
     /** Busca por nombre, número exacto o parte del teléfono. */
     List<Socio> buscar(String idNegocio, String texto, boolean incluirInactivos, int limite);
 

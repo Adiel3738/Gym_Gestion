@@ -61,6 +61,8 @@
 - [x] Lista desde Excel, CSV o texto pegado, con revisión antes de guardar
 - [x] Conserva hasta cuándo pagó cada socio, sin contarlo como ingreso ni como alta nueva
 - [x] Copia de la base antes de importar; se guardan todos o ninguno
+- [x] Aviso de nombres con acentos dañados
+- [x] Eliminación de todos los socios con contraseña y copia previa, conservando los cobros
 
 ## Instalador
 - [x] Instalador de Windows con su propio Java

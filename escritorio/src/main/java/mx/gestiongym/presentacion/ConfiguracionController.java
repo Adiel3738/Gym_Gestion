@@ -25,6 +25,7 @@ import mx.gestiongym.aplicacion.EstadoRespaldo;
 import mx.gestiongym.aplicacion.PerfilGimnasioServicio;
 import mx.gestiongym.aplicacion.RespaldoServicio;
 import mx.gestiongym.aplicacion.Respaldos;
+import mx.gestiongym.aplicacion.SocioServicio;
 import mx.gestiongym.dominio.Negocio;
 import mx.gestiongym.dominio.Permiso;
 import mx.gestiongym.dominio.Usuario;
@@ -40,6 +41,7 @@ public class ConfiguracionController {
     private final String version;
     private final RespaldoServicio servicio;
     private final PerfilGimnasioServicio perfil;
+    private final SocioServicio socios;
     private final Timeline refresco = new Timeline(new KeyFrame(Duration.seconds(2), e -> consultar()));
     private String direccion;
     private CopiaExterna externa;
@@ -61,15 +63,19 @@ public class ConfiguracionController {
     @FXML private Label rol;
     @FXML private Button codigoNuevo;
     @FXML private ToggleButton temaOscuro;
+    @FXML private VBox eliminacion;
+    @FXML private Label avisoEliminacion;
 
     ConfiguracionController(PrincipalController principal, Usuario usuario, BooleanProperty oscuro,
-                            String version, RespaldoServicio servicio, PerfilGimnasioServicio perfil) {
+                            String version, RespaldoServicio servicio, PerfilGimnasioServicio perfil,
+                            SocioServicio socios) {
         this.principal = principal;
         this.usuario = usuario;
         this.oscuro = oscuro;
         this.version = version;
         this.servicio = servicio;
         this.perfil = perfil;
+        this.socios = socios;
     }
 
     @FXML
@@ -101,6 +107,9 @@ public class ConfiguracionController {
                 }
             });
         }
+        boolean elimina = usuario.rol().puede(Permiso.ELIMINAR_SOCIOS);
+        eliminacion.setVisible(elimina);
+        eliminacion.setManaged(elimina);
         temaOscuro.selectedProperty().bindBidirectional(oscuro);
     }
 
@@ -243,6 +252,7 @@ public class ConfiguracionController {
             return new Opcion(copia.archivo(), MOMENTO.format(copia.fecha()) + " · "
                     + (nombre.contains("antes-de-actualizar") ? "Antes de actualizar"
                     : nombre.contains("antes-de-importar") ? "Antes de importar socios"
+                    : nombre.contains("antes-de-eliminar") ? "Antes de eliminar a los socios"
                     : nombre.contains("antes-de-restaurar") ? "Antes de restaurar" : "Copia del día"));
         }
 
@@ -324,6 +334,42 @@ public class ConfiguracionController {
             principal.cerrarHoja();
             consultar();
         }, "Cancelar", principal::cerrarHoja);
+        principal.abrirHoja(hoja);
+    }
+
+    @FXML
+    private void eliminarSocios() {
+        Tareas.ejecutar(socios::contarPorEliminar, cuantos -> {
+            if (eliminacion.getScene() == null) {
+                return;
+            }
+            if (cuantos == 0) {
+                avisoEliminacion.setText("No hay socios por eliminar.");
+            } else {
+                confirmarEliminacion(cuantos);
+            }
+        }, avisoEliminacion::setText);
+    }
+
+    private void confirmarEliminacion(int cuantos) {
+        String quienes = cuantos == 1 ? "1 socio" : String.format(Vistas.MEXICO, "%,d socios", cuantos);
+        Hoja hoja = new Hoja("Eliminar a todos los socios", "Se eliminarán " + quienes + ", también los dados de baja, "
+                + "con sus visitas y lo que tenían pagado.");
+        hoja.aviso("alcanceEliminacion").setText("Se conservan los cobros, los planes, las cuentas y el logo. "
+                + "Antes se guarda una copia, por si necesitas restaurarla.");
+        var clave = hoja.secreto("claveEliminar", "Tu contraseña actual");
+        hoja.acciones("Eliminar " + quienes, () -> {
+            String contrasena = clave.getText();
+            return () -> {
+                socios.eliminarTodos(cuantos, contrasena);
+                return null;
+            };
+        }, listo -> {
+            principal.cerrarHoja();
+            avisoEliminacion.setText((cuantos == 1 ? "Se eliminó 1 socio." : "Se eliminaron " + quienes + ".")
+                    + " Para recuperarlos, restaura la copia «Antes de eliminar a los socios».");
+        }, "Cancelar", principal::cerrarHoja);
+        hoja.lookup("#guardarHoja").getStyleClass().setAll("button", "peligro");
         principal.abrirHoja(hoja);
     }
 

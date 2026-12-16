@@ -78,6 +78,18 @@ class ImportacionTest {
     }
 
     @Test
+    void avisaSiUnNombrePerdioSusAcentos() {
+        for (String nombre : List.of("Ana L?pez", "Ana L\uFFFDpez", "Ana LÃ³pez", "Ana MuÃ±oz")) {
+            for (String lista : List.of(nombre, "Nombre\n" + nombre)) {
+                assertTrue(ListaSocios.leer(lista, HOY).getFirst().avisos.getFirst().contains("acento"), lista);
+            }
+        }
+        for (String nombre : List.of("Ana López", "Begoña Núñez", "JOÃO SILVA", "Zoë Müller")) {
+            assertTrue(uno(nombre).avisos.isEmpty(), nombre);
+        }
+    }
+
+    @Test
     void loQueNoSeEntiendeSeAvisaYNoSePierde() {
         assertTrue(uno("Socios de diciembre:").error.contains("título"));
         assertTrue(uno("5512345678").error.contains("nombre"));

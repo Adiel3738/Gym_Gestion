@@ -154,7 +154,7 @@ public class RespaldoRepositorioSqlite implements RespaldoRepositorio {
         try {
             return base.abrirRespaldo(respaldo, c -> {
                 try (var s = c.createStatement(); var r = s.executeQuery("""
-                        SELECT nombre, (SELECT COUNT(*) FROM socios),
+                        SELECT nombre, (SELECT COUNT(*) FROM socios WHERE eliminado_utc IS NULL),
                                NULLIF(MAX(COALESCE((SELECT MAX(fecha_utc) FROM auditoria), ''),
                                           COALESCE((SELECT MAX(registrada_utc) FROM visitas), '')), '')
                         FROM negocios

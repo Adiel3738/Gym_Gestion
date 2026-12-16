@@ -26,9 +26,10 @@ import mx.gestiongym.dominio.Texto;
 
 public class VisitaRepositorioSqlite implements VisitaRepositorio {
 
-    /** Dejan de contar las anuladas y las sueltas cuyo cobro se canceló. */
+    /** Dejan de contar las anuladas, las de socios eliminados y las sueltas cuyo cobro se canceló. */
     static final String VALIDAS = " LEFT JOIN pagos p ON p.id_pago = v.id_pago "
-            + "WHERE v.id_negocio = ? AND p.cancelado_utc IS NULL AND v.anulada_utc IS NULL ";
+            + "WHERE v.id_negocio = ? AND p.cancelado_utc IS NULL AND v.anulada_utc IS NULL "
+            + "AND NOT EXISTS (SELECT 1 FROM socios e WHERE e.id_socio = v.id_socio AND e.eliminado_utc IS NOT NULL) ";
 
     private final BaseDatos base;
 

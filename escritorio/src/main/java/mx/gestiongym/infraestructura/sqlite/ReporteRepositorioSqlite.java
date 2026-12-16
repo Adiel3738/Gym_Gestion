@@ -85,7 +85,7 @@ public class ReporteRepositorioSqlite implements ReporteRepositorio {
         return consultar("SELECT s.nombre, t.total FROM (SELECT id_socio, COUNT(*) AS total FROM visitas "
                         + "WHERE id_negocio = ? AND dia BETWEEN ? AND ? AND id_socio IS NOT NULL "
                         + "AND anulada_utc IS NULL GROUP BY id_socio) t "
-                        + "JOIN socios s ON s.id_socio = t.id_socio ORDER BY t.total DESC, s.nombre LIMIT ?",
+                        + "JOIN socios s ON s.id_socio = t.id_socio AND s.eliminado_utc IS NULL ORDER BY t.total DESC, s.nombre LIMIT ?",
                 r -> new Parte(r.getString(1), r.getLong(2)), idNegocio, desde.toString(), hasta.toString(), limite);
     }
 }

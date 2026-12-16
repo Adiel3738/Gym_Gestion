@@ -5,6 +5,7 @@
 | Buscar, registrar y editar socios | Sí | Sí |
 | Dar de baja o reactivar socios | Sí | No |
 | Importar una lista de socios | Sí | No |
+| Eliminar a todos los socios, con contraseña | Sí | No |
 | Cobrar membresías | Sí | Sí |
 | Registrar entradas y cobrar visitas sueltas | Sí | Sí |
 | Anular la visita de un socio, con motivo | Sí | No |

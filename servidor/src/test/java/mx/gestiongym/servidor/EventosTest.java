@@ -138,6 +138,13 @@ class EventosTest {
         assertEquals(1, bd.queryForObject("SELECT COUNT(*) FROM socios WHERE id_negocio = ? AND importado = 0 "
                 + "AND vigente_hasta IS NULL", Integer.class, gym));
         assertEquals(3, contar("socios", gym));
+        assertEquals(0, bd.queryForObject("SELECT COUNT(eliminado_utc) FROM socios WHERE id_negocio = ?", Integer.class, gym));
+        String registro = UUID.randomUUID().toString();
+        assertEquals(204, enviar(clave, gym, lote(socio.formatted(id(), registro, "null"))));
+        assertEquals(204, enviar(clave, gym, lote(socio.formatted(id(), registro,
+                "null,\"eliminado_utc\":\"2026-12-16T20:00:00Z\""))));
+        assertEquals(registro, bd.queryForObject("SELECT id FROM socios WHERE id_negocio = ? "
+                + "AND eliminado_utc = '2026-12-16 20:00:00'", String.class, gym));
     }
 
     @Test

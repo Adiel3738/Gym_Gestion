@@ -41,7 +41,7 @@ public class SocioRepositorioSqlite implements SocioRepositorio {
                 INSERT INTO socios (id_socio, id_negocio, numero, nombre, telefono, correo, observaciones,
                                     creado_utc, nombre_busqueda, telefono_busqueda)
                 SELECT ?, ?, COALESCE(MAX(numero), 0) + 1, ?, ?, ?, ?, ?, ?, ?
-                FROM socios WHERE id_negocio = ?
+                FROM socios WHERE id_negocio = ? AND eliminado_utc IS NULL
                 """;
         String id = UUID.randomUUID().toString();
         return base.enTransaccion(c -> {
@@ -153,6 +153,54 @@ public class SocioRepositorioSqlite implements SocioRepositorio {
     }
 
     @Override
+    public int contar(String idNegocio) {
+        try (var c = base.conectar()) {
+            return contar(c, idNegocio);
+        } catch (SQLException e) {
+            throw new DatosException(e);
+        }
+    }
+
+    private static int contar(Connection c, String idNegocio) throws SQLException {
+        try (var s = c.prepareStatement("SELECT COUNT(*) FROM socios WHERE id_negocio = ? AND eliminado_utc IS NULL")) {
+            s.setString(1, idNegocio);
+            try (var r = s.executeQuery()) {
+                return r.next() ? r.getInt(1) : 0;
+            }
+        }
+    }
+
+    @Override
+    public boolean eliminarTodos(String idNegocio, int confirmados, Instant ahora, Movimiento m) {
+        try {
+            base.respaldar("antes-de-eliminar-socios");
+        } catch (IOException | SQLException e) {
+            throw new DatosException(e);
+        }
+        return base.enTransaccion(c -> {
+            if (contar(c, idNegocio) != confirmados) {
+                return false;
+            }
+            // Los eliminados pasan a números muy por encima del mayor que acepta una lista importada (999,999,999).
+            try (var s = c.prepareStatement("""
+                    UPDATE socios SET numero = libre.numero, telefono = NULL, telefono_busqueda = '', correo = NULL,
+                                      observaciones = NULL, activo = 0, eliminado_utc = ?, version = version + 1
+                    FROM (SELECT id_socio, ROW_NUMBER() OVER (ORDER BY numero)
+                                 + (SELECT MAX(1500000000, MAX(numero)) FROM socios WHERE id_negocio = ?) AS numero
+                          FROM socios WHERE id_negocio = ? AND eliminado_utc IS NULL) AS libre
+                    WHERE socios.id_socio = libre.id_socio
+                    """)) {
+                s.setString(1, ahora.toString());
+                s.setString(2, idNegocio);
+                s.setString(3, idNegocio);
+                s.executeUpdate();
+            }
+            BitacoraRepositorioSqlite.anotar(c, idNegocio, idNegocio, m);
+            return true;
+        });
+    }
+
+    @Override
     public List<Socio> buscar(String idNegocio, String texto, boolean incluirInactivos, int limite) {
         try (var c = base.conectar()) {
             return buscar(c, idNegocio, texto, incluirInactivos, limite);
@@ -166,7 +214,7 @@ public class SocioRepositorioSqlite implements SocioRepositorio {
         String digitos = texto.matches("[\\d\\s()+-]+") ? Texto.soloDigitos(texto) : "";
         String sql = "SELECT " + COLUMNAS + " " + """
                 FROM socios
-                WHERE id_negocio = ? AND (activo = 1 OR ?)
+                WHERE id_negocio = ? AND eliminado_utc IS NULL AND (activo = 1 OR ?)
                   AND (instr(nombre_busqueda, ?) > 0
                        OR (? <> '' AND (CAST(numero AS TEXT) = ? OR instr(telefono_busqueda, ?) > 0)))
                 ORDER BY nombre_busqueda, numero LIMIT ?
@@ -194,10 +242,11 @@ public class SocioRepositorioSqlite implements SocioRepositorio {
                                  LocalDate limite) {
         String conteo = """
                 SELECT COALESCE(SUM(activo), 0), COALESCE(SUM(importado = 0 AND creado_utc >= ?), 0)
-                FROM socios WHERE id_negocio = ?
+                FROM socios WHERE id_negocio = ? AND eliminado_utc IS NULL
                 """;
         String ultimos = "SELECT " + COLUMNAS
-                + " FROM socios WHERE id_negocio = ? ORDER BY creado_utc DESC, numero DESC LIMIT ?";
+                + " FROM socios WHERE id_negocio = ? AND eliminado_utc IS NULL "
+                + "ORDER BY creado_utc DESC, numero DESC LIMIT ?";
         String vencen = "SELECT * FROM (SELECT " + COLUMNAS + " FROM socios WHERE id_negocio = ? AND activo = 1) "
                 + "WHERE pagado_hasta BETWEEN ? AND ? ORDER BY pagado_hasta, nombre";
         try (var c = base.conectar(); var s = c.prepareStatement(conteo); var u = c.prepareStatement(ultimos);
@@ -231,7 +280,7 @@ public class SocioRepositorioSqlite implements SocioRepositorio {
     public ReporteAltas reporteAltas(String idNegocio, Instant desde, Instant hastaExclusivo) {
         String sql = """
                 SELECT COUNT(*), COALESCE(SUM(activo), 0) FROM socios
-                WHERE id_negocio = ? AND importado = 0 AND creado_utc >= ? AND creado_utc < ?
+                WHERE id_negocio = ? AND eliminado_utc IS NULL AND importado = 0 AND creado_utc >= ? AND creado_utc < ?
                 """;
         try (var c = base.conectar(); var s = c.prepareStatement(sql)) {
             s.setString(1, idNegocio);

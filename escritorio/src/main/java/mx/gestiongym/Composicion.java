@@ -60,8 +60,8 @@ public final class Composicion {
         var respaldos = new Respaldos(negocios, copias, new ServidorWebHttp(), Clock.systemDefaultZone());
         return new Servicios(new NegocioServicio(negocios), accesoDe, (negocio, autenticado) -> {
             var sesion = new Sesion(usuarios, negocio.id(), autenticado);
-            var socioServicio = new SocioServicio(socios, sesion);
             var acceso = accesoDe.apply(negocio);
+            var socioServicio = new SocioServicio(socios, sesion, acceso);
             return new Servicios.DeSesion(sesion, acceso, socioServicio,
                     new UsuarioServicio(usuarios, cifrador, sesion), new BitacoraServicio(bitacora, sesion),
                     new PlanServicio(planes, sesion),

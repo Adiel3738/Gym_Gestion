@@ -77,12 +77,26 @@ class FlujoSociosTest {
         pulsar("#guardarHoja");
         esperar(() -> nodo("#sociosActivos") != null && texto("#sociosActivos").equals("1"));
         pulsar("#irConfiguracion");
+        pulsar("#eliminarSocios");
+        esperar(() -> nodo("#claveEliminar") != null);
+        assertEquals("Eliminar 1 socio", enVentana(() -> ((Button) nodo("#guardarHoja")).getText()));
+        escribir("#claveEliminar", "equivocada-2026");
+        pulsar("#guardarHoja");
+        esperar(() -> !texto("#errorHoja").isEmpty() && !nodo("#guardarHoja").isDisabled());
+        escribir("#claveEliminar", "gimnasio-2026");
+        pulsar("#guardarHoja");
+        esperar(() -> nodo("#guardarHoja") == null && texto("#avisoEliminacion").startsWith("Se eliminó 1 socio."));
+        pulsar("#eliminarSocios");
+        esperar(() -> texto("#avisoEliminacion").equals("No hay socios por eliminar."));
+        pulsar("#irInicio");
+        esperar(() -> texto("#sociosActivos").equals("0"));
+        pulsar("#irConfiguracion");
         pulsar("#restaurar");
         esperar(() -> nodo("#copiaRespaldo") != null);
         pulsar("#guardarHoja");
         esperar(() -> texto("#errorHoja").contains("Elige una copia"));
         enVentana(() -> {
-            ((javafx.scene.control.ComboBox<?>) nodo("#copiaRespaldo")).getSelectionModel().select(0);
+            ((javafx.scene.control.ComboBox<?>) nodo("#copiaRespaldo")).getSelectionModel().select(1); // La 0 es la de antes de eliminar.
             return null;
         });
         esperar(() -> texto("#contenidoRespaldo").startsWith("Gym · 0 socios"));
@@ -305,7 +319,7 @@ class FlujoSociosTest {
         assertEquals("—", enVentana(() -> texto("#ingresosHoy")));
         pulsar("#irConfiguracion");
         assertEquals("Gym Central", enVentana(() -> texto("#gimnasio")));
-        assertFalse(enVentana(() -> nodo("#editarGimnasio").isVisible()));
+        assertFalse(enVentana(() -> nodo("#editarGimnasio").isVisible() || nodo("#eliminacion").isVisible()));
         pulsar("#irVisitas");
         assertFalse(enVentana(() -> nodo("#cambiarPrecio").isVisible() || nodo("#anularVisita").isVisible()));
         assertFalse(enVentana(() -> nodo("#irEmpleados").isVisible() || nodo("#irBitacora").isVisible()

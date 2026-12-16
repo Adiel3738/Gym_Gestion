@@ -11,6 +11,10 @@
 - Formas de pago: efectivo y transferencia. Se eligen solo al registrar la membresía o la visita suelta.
 - Un cobro no se edita ni se borra. El administrador lo cancela con un motivo, empezando por el más reciente del socio.
 
+## Eliminar a todos los socios (16/12/2026)
+- Solo el administrador, con su contraseña y con una copia previa. No se puede eliminar a uno solo: para eso está la baja.
+- Los cobros nunca se eliminan, para que los ingresos no cambien. Del socio solo queda el nombre.
+
 ## Visitas
 - Por ahora la recepción registra las visitas a mano. Más adelante podrían hacerlo los propios socios.
 - Sí se cobran visitas sueltas a quienes no son socios. El administrador define el precio.

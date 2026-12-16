@@ -1,6 +1,7 @@
 package mx.gestiongym.aplicacion;
 
 import java.time.DayOfWeek;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.time.temporal.TemporalAdjusters;
@@ -18,10 +19,12 @@ public class SocioServicio {
 
     private final SocioRepositorio socios;
     private final Sesion sesion;
+    private final AccesoServicio acceso;
 
-    public SocioServicio(SocioRepositorio socios, Sesion sesion) {
+    public SocioServicio(SocioRepositorio socios, Sesion sesion, AccesoServicio acceso) {
         this.socios = socios;
         this.sesion = sesion;
+        this.acceso = acceso;
     }
 
     public List<Socio> buscar(String texto, boolean incluirInactivos) {
@@ -71,6 +74,26 @@ public class SocioServicio {
         comprobar(socios.cambiarEstado(sesion.idNegocio(), leido, activo,
                 new Movimiento(actor.id(), Permiso.CAMBIAR_ESTADO_SOCIOS,
                         activo ? "Socio reactivado" : "Socio dado de baja", describir(leido))));
+    }
+
+    /** A cuántos se eliminaría, contando a los dados de baja. */
+    public int contarPorEliminar() {
+        sesion.exigir(Permiso.ELIMINAR_SOCIOS);
+        return socios.contar(sesion.idNegocio());
+    }
+
+    /** Elimina a todos, con sus visitas y vigencias. Lo cobrado se conserva en Pagos y Reportes. */
+    public void eliminarTodos(int confirmados, String contrasena) {
+        Usuario actor = acceso.confirmarContrasena(sesion.exigir(Permiso.ELIMINAR_SOCIOS), contrasena);
+        if (confirmados == 0) {
+            throw new ValidacionException("No hay socios por eliminar.");
+        }
+        if (!socios.eliminarTodos(sesion.idNegocio(), confirmados, Instant.now(), new Movimiento(actor.id(),
+                Permiso.ELIMINAR_SOCIOS, "Todos los socios eliminados",
+                confirmados == 1 ? "1 socio" : confirmados + " socios"))) {
+            throw new ValidacionException("No se eliminó a nadie: cambió el número de socios mientras confirmabas. "
+                    + "Cierra esta ventana y vuelve a intentarlo.");
+        }
     }
 
     private static String describir(Socio socio) {
